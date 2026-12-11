@@ -5094,3 +5094,117 @@ msgstr "Abrir seletor de cores"
 
 msgid "Enter six hexadecimal digits, for example #1F6FEB."
 msgstr "Digite seis dígitos hexadecimais, por exemplo #1F6FEB."
+
+msgid "Mathematical Symbols…"
+msgstr "Símbolos matemáticos…"
+
+msgid "Mathematical Symbols"
+msgstr "Símbolos matemáticos"
+
+msgid "Sets and logic"
+msgstr "Conjuntos e lógica"
+
+msgid "Calculus and series"
+msgstr "Cálculo e séries"
+
+msgid "Greek alphabet"
+msgstr "Alfabeto grego"
+
+msgid "Relations and operators"
+msgstr "Relações e operadores"
+
+msgid "Superscripts and subscripts"
+msgstr "Sobrescritos e subscritos"
+
+msgid "Fraction"
+msgstr "Fração"
+
+msgid "Set and quantifier"
+msgstr "Conjunto e quantificador"
+
+msgid "Partial derivative"
+msgstr "Derivada parcial"
+
+msgid "Definite integral"
+msgstr "Integral definida"
+
+msgid "Double integral"
+msgstr "Integral dupla"
+
+msgid "Gaussian integral"
+msgstr "Integral gaussiana"
+
+msgid "Column vector"
+msgstr "Vetor coluna"
+
+msgid "Linear transformation"
+msgstr "Transformação linear"
+
+msgid "Trigonometric identity"
+msgstr "Identidade trigonométrica"
+
+msgid "Euler's identity"
+msgstr "Identidade de Euler"
+
+msgid "Algorithmic complexity"
+msgstr "Complexidade algorítmica"
+
+msgid "Boolean expression"
+msgstr "Expressão booleana"
+
+msgid "Congruence"
+msgstr "Congruência"
+
+msgid "Normal distribution"
+msgstr "Distribuição normal"
+
+msgid "Stokes' theorem"
+msgstr "Teorema de Stokes"
+
+msgid "Taylor series"
+msgstr "Série de Taylor"
+
+msgid "Maxwell's equation"
+msgstr "Equação de Maxwell"
+
+msgid "Fourier transform"
+msgstr "Transformada de Fourier"
+
+msgid "Schrödinger equation"
+msgstr "Equação de Schrödinger"
+
+msgid "Open LaTeX Template"
+msgstr "Abrir modelo LaTeX"
+
+msgid "LaTeX template"
+msgstr "Modelo LaTeX"
+
+msgid "Choose symbols or enter a mathematical expression"
+msgstr "Escolha símbolos ou digite uma expressão matemática"
+
+msgid "Convert Text or LaTeX to Erasable Strokes"
+msgstr "Converter texto ou LaTeX em traços apagáveis"
+
+msgid "Convert Text or LaTeX to Image"
+msgstr "Converter texto ou LaTeX em imagem"
+
+msgid "Select one text or LaTeX object to convert."
+msgstr "Selecione um objeto de texto ou LaTeX para converter."
+
+msgid "This object has no visible content or is too large to convert."
+msgstr "Este objeto não tem conteúdo visível ou é grande demais para converter."
+
+msgid "Limit"
+msgstr "Limite"
+
+msgid "Series"
+msgstr "Série"
+
+msgid "Product"
+msgstr "Produtório"
+
+msgid "Matrix"
+msgstr "Matriz"
+
+msgid "_Insert"
+msgstr "_Inserir"

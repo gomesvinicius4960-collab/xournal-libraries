@@ -362,7 +362,9 @@ void TextEditor::afterFontChange() {
     this->repaintEditor();
 }
 
-void TextEditor::iMCommitCallback(GtkIMContext* context, const gchar* str, TextEditor* te) {
+void TextEditor::insertText(const char* text) { iMCommitCallback(nullptr, text, this); }
+
+void TextEditor::iMCommitCallback(GtkIMContext*, const gchar* str, TextEditor* te) {
     gtk_text_buffer_begin_user_action(te->buffer.get());
 
     bool hadSelection = gtk_text_buffer_get_has_selection(te->buffer.get());

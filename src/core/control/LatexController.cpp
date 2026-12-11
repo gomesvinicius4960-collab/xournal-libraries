@@ -316,7 +316,7 @@ void LatexController::cancelEditing() {
 }
 
 
-void LatexController::insertLatex(PageRef page, Control* ctrl, double x, double y) {
+void LatexController::insertLatex(PageRef page, Control* ctrl, double x, double y, std::string preset) {
     auto self = std::make_unique<LatexController>(ctrl);
     auto depStatus = self->findTexDependencies();
     if (!depStatus.success) {
@@ -325,6 +325,13 @@ void LatexController::insertLatex(PageRef page, Control* ctrl, double x, double 
     }
 
     self->page = page;
+    if (!preset.empty()) {
+        self->initialTex = std::move(preset);
+        self->posx = x;
+        self->posy = y;
+        showTexEditDialog(std::move(self));
+        return;
+    }
 
     // Is there already a teximage at the click location? If yes, find the most recent one.
     self->selectedElem = nullptr;

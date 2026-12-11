@@ -108,6 +108,14 @@
      <attribute name="action">win.duplicate-selection</attribute>
     </item>
     <item>
+     <attribute name="label" translatable="yes">Convert Text or LaTeX to Erasable Strokes</attribute>
+     <attribute name="action">win.text-to-strokes</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Convert Text or LaTeX to Image</attribute>
+     <attribute name="action">win.text-to-image</attribute>
+    </item>
+    <item>
      <attribute name="label" translatable="yes">Delete</attribute>
      <attribute name="action">win.delete</attribute>
      <attribute name="accel">Delete</attribute>
@@ -633,6 +641,10 @@
       <attribute name="action">win.customize-stroke-texture</attribute>
      </item>
     </submenu>
+    <item>
+     <attribute name="label" translatable="yes">Mathematical Symbols…</attribute>
+     <attribute name="action">win.insert-math-symbols</attribute>
+    </item>
     <item>
      <attribute name="label" translatable="yes">Color palette</attribute>
      <attribute name="action">win.select-color</attribute>

@@ -51,7 +51,7 @@ public:
      * the supplied LaTeX is valid.
      * An existing text or latex element at the given position is replaced.
      */
-    static void insertLatex(PageRef page, Control* ctrl, double x, double y);
+    static void insertLatex(PageRef page, Control* ctrl, double x, double y, std::string preset = {});
 
 private:
     /**

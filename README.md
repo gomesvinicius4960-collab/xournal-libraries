@@ -48,6 +48,19 @@ O exemplo mostra um conjunto importado e selecionado no Xournal Libraries. Você
 - Quadros importados preservam o contorno, o título e os objetos associados. A importação reúne grupos aninhados no grupo externo. O recorte pelo contorno do quadro ainda está pendente.
 - Ao arrastar um objeto vinculado na mesma camada, a ponta da seta acompanha o movimento. Os vínculos são salvos no `.xopp` e funcionam com desfazer e refazer. Redimensionamento, rotação e mudanças de camada ainda ficam fora desse comportamento.
 
+## Símbolos matemáticos e conversão
+
+Em **Ferramentas → Símbolos matemáticos**, escolha símbolos de conjuntos, lógica, cálculo, alfabeto grego e outras categorias. Insira expressões como `∀x ∈ ℝ` como texto Unicode editável. Para frações, matrizes, integrais e outras fórmulas diagramadas, escolha um **Modelo LaTeX** e ajuste o código no editor. Os modelos usam a instalação LaTeX configurada no Xournal Libraries.
+
+Selecione um objeto de texto ou LaTeX e escolha uma conversão no menu **Editar**:
+
+| Opção | Resultado |
+| --- | --- |
+| **Converter texto ou LaTeX em traços apagáveis** | Reconstrói o objeto com segmentos vetoriais finos e agrupados, na mesma posição da página. Use a borracha no modo **Padrão** para remover apenas a região atingida. |
+| **Converter texto ou LaTeX em imagem** | Substitui o objeto por um PNG transparente incorporado ao arquivo `.xopp`. |
+
+Use **Desfazer** logo após a conversão para recuperar o objeto original com seu texto ou código LaTeX editável.
+
 ## Compilar a partir do código-fonte
 
 Siga o guia de dependências do seu sistema. A colagem de objetos e a importação de bibliotecas usam **JSON-GLib**. No Debian ou Ubuntu, instale também o pacote `libjson-glib-dev` antes de configurar o CMake.

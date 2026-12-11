@@ -229,6 +229,21 @@ struct ActionProperties<Action::STROKE_EDGES> {
 };
 
 template <>
+struct ActionProperties<Action::INSERT_MATH_SYMBOLS> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->showMathSymbols(); }
+};
+
+template <>
+struct ActionProperties<Action::TEXT_TO_STROKES> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->convertTextSelection(false); }
+};
+
+template <>
+struct ActionProperties<Action::TEXT_TO_IMAGE> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->convertTextSelection(true); }
+};
+
+template <>
 struct ActionProperties<Action::DUPLICATE_SELECTION> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->duplicateSelection(); }
 };

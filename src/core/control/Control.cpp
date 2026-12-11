@@ -42,6 +42,9 @@
 #include "control/settings/Settings.h"                           // for Sett...
 #include "control/settings/SettingsEnums.h"                      // for Button
 #include "control/settings/ViewModes.h"                          // for ViewM..
+#include "control/LatexController.h"
+#include "control/tools/MathSymbols.h"
+#include "control/tools/TextConversion.h"
 #include "control/tools/TextEditor.h"                            // for Text...
 #include "control/xojfile/LoadHandler.h"                         // for Load...
 #include "control/zoom/ZoomControl.h"                            // for Zoom...
@@ -95,6 +98,8 @@
 #include "pdf/base/XojPdfPage.h"                                 // for XojP...
 #include "plugin/PluginController.h"                             // for Plug...
 #include "settings/RecolorParameters.h"                          // for RecolorParameters
+#include "undo/DeleteUndoAction.h"
+#include "undo/GroupUndoAction.h"
 #include "undo/AddUndoAction.h"                                  // for AddU...
 #include "undo/InsertDeletePageUndoAction.h"                     // for Inse...
 #include "undo/InsertUndoAction.h"                               // for Inse...
@@ -3056,6 +3061,106 @@ void Control::setRoundedStrokeEdges(bool rounded) {
     }
     toolHandler->getTool(TOOL_PEN).setLineStyle(style);
     toolLineStyleChanged();
+}
+
+void Control::showMathSymbols() {
+    if (!win || getCurrentPageNo() == npos) {
+        return;
+    }
+    auto input = xoj::text::chooseMathInput(getGtkWindow());
+    if (!input) {
+        return;
+    }
+    if (input->latex) {
+        auto* journal = win->getXournal();
+        auto* view = journal->getViewFor(getCurrentPageNo());
+        if (view) {
+            double x = 0;
+            double y = 0;
+            journal->getPasteTarget(x, y);
+            clearSelectionEndText();
+            LatexController::insertLatex(view->getPage(), this, x, y, std::move(input->source));
+        }
+        return;
+    }
+    if (auto* editor = getTextEditor()) {
+        editor->insertText(input->source.c_str());
+        return;
+    }
+    auto text = std::make_unique<Text>();
+    text->setText(std::move(input->source));
+    text->setFont(settings->getFont());
+    text->setColor(toolHandler->getTool(TOOL_TEXT).getColor());
+    std::vector<ElementPtr> objects;
+    objects.emplace_back(std::move(text));
+    clipboardPasteObjects(std::move(objects));
+}
+
+void Control::convertTextSelection(bool toImage) {
+    if (!win || getCurrentPageNo() == npos) {
+        return;
+    }
+    auto* journal = win->getXournal();
+    auto* view = journal->getViewFor(getCurrentPageNo());
+    if (!view) {
+        return;
+    }
+    PageRef page = view->getPage();
+    Layer* layer = page->getSelectedLayer();
+    const Element* source = nullptr;
+    if (auto* selection = journal->getSelection()) {
+        const auto elements = selection->getElementsView();
+        if (elements.size() == 1 && selection->getView()) {
+            source = *elements.begin();
+            page = selection->getView()->getPage();
+            layer = page->getSelectedLayer();
+        }
+    } else if (auto* editor = getTextEditor(); editor && !editor->bufferEmpty()) {
+        source = editor->getTextElement();
+    }
+    if (!source || (source->getType() != ELEMENT_TEXT && source->getType() != ELEMENT_TEXIMAGE)) {
+        XojMsgBox::showErrorToUser(getGtkWindow(), _("Select one text or LaTeX object to convert."));
+        return;
+    }
+
+    clearSelectionEndText();
+    if (layer->indexOf(source) == Element::InvalidIndex) {
+        return;
+    }
+    auto replacement = xoj::text::convert(*source, toImage);
+    if (replacement.empty()) {
+        XojMsgBox::showErrorToUser(getGtkWindow(), _("This object has no visible content or is too large to convert."));
+        return;
+    }
+    if (!toImage) {
+        auto group = source->getObjectGroup();
+        if (group.empty()) {
+            const std::unique_ptr<gchar, decltype(&g_free)> id(g_uuid_string_random(), &g_free);
+            group = id.get();
+        }
+        for (auto& element: replacement) {
+            element->setObjectGroup(group);
+        }
+    }
+
+    auto removed = std::make_unique<DeleteUndoAction>(page, false);
+    auto added = std::make_unique<AddUndoAction>(page, false);
+    Range redraw(source->getBoundingBox());
+    {
+        const auto lock = std::unique_lock(*doc);
+        auto [original, index] = layer->removeElement(source);
+        removed->addElement(layer, std::move(original), index);
+        for (auto& element: replacement) {
+            redraw = redraw.unite(Range(element->getBoundingBox()));
+            added->addElement(layer, element.get(), index);
+            layer->insertElement(std::move(element), index++);
+        }
+    }
+    auto undo = std::make_unique<GroupUndoAction>();
+    undo->addAction(std::move(removed));
+    undo->addAction(std::move(added));
+    undoRedo->addUndoAction(std::move(undo));
+    page->fireRangeChanged(redraw);
 }
 
 void Control::duplicateSelection() {

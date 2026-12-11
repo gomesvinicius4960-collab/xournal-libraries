@@ -1285,6 +1285,9 @@ function app.setFont(font) end
 ---| "stroke-edges"
 ---| "configure-bucket-fill"
 ---| "customize-line-dashes"
+---| "insert-math-symbols"
+---| "text-to-strokes"
+---| "text-to-image"
 
 ---@enum
 app.C = {

@@ -187,6 +187,9 @@ enum class Action : size_t {
     STROKE_EDGES,
     CONFIGURE_BUCKET_FILL,
     CUSTOMIZE_LINE_DASHES,
+    INSERT_MATH_SYMBOLS,
+    TEXT_TO_STROKES,
+    TEXT_TO_IMAGE,
 
     // Keep this last value
     ENUMERATOR_COUNT

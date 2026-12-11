@@ -93,6 +93,7 @@ public:
     void copyToClipboard() const;
     void cutToClipboard();
     void pasteFromClipboard();
+    void insertText(const char* text);
     void selectAtCursor(TextEditor::SelectType ty);
 
     void onViewCreation() const;  ///< Call upon creation of a view
