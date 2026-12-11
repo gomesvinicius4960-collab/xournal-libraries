@@ -5019,3 +5019,78 @@ msgstr "Cantos retos"
 
 msgid "Rounded Corners"
 msgstr "Cantos arredondados"
+
+msgid "Line Pattern"
+msgstr "Padrão de linha"
+
+msgid "Bucket Fill Settings"
+msgstr "Configurações do balde de preenchimento"
+
+msgid "Customize Line Pattern"
+msgstr "Personalizar padrão de linha"
+
+msgid "Solid"
+msgstr "Sólido"
+
+msgid "Parallel hatch"
+msgstr "Hachura paralela"
+
+msgid "Crosshatch"
+msgstr "Hachura cruzada"
+
+msgid "Dots"
+msgstr "Pontos"
+
+msgid "Fill pattern"
+msgstr "Padrão de preenchimento"
+
+msgid "Opacity (%)"
+msgstr "Opacidade (%)"
+
+msgid "Hatch angle (°)"
+msgstr "Ângulo da hachura (°)"
+
+msgid "Hatch spacing (pt)"
+msgstr "Espaçamento da hachura (pt)"
+
+msgid "Hatch width (pt)"
+msgstr "Espessura da hachura (pt)"
+
+msgid "Border width (pt, 0 hides it)"
+msgstr "Espessura do contorno (pt, 0 oculta)"
+
+msgid "Use boundaries from the active layer only"
+msgstr "Usar apenas os limites da camada ativa"
+
+msgid "Invalid line pattern."
+msgstr "Padrão de linha inválido."
+
+msgid "Example: dash, dot, longdash, or 6 3 1 3"
+msgstr "Exemplo: dash, dot, longdash ou 6 3 1 3"
+
+msgid "Use plain, dash, dot, dashdot, longdash, dashdotdot, or lengths in points (6 3 1 3)."
+msgstr "Use plain, dash, dot, dashdot, longdash, dashdotdot ou comprimentos em pontos (6 3 1 3)."
+
+msgid "Enter a preset or a sequence of nonnegative lengths with at least one positive value."
+msgstr "Digite um padrão predefinido ou uma sequência de comprimentos não negativos com pelo menos um valor positivo."
+
+msgid "Color palette"
+msgstr "Paleta de cores"
+
+msgid "Most-used custom colors"
+msgstr "Cores personalizadas mais usadas"
+
+msgid "Custom colors appear here after you use them."
+msgstr "As cores personalizadas aparecem aqui depois que você as usa."
+
+msgid "Basic colors"
+msgstr "Cores básicas"
+
+msgid "Hex color code"
+msgstr "Código hexadecimal da cor"
+
+msgid "Open color chooser"
+msgstr "Abrir seletor de cores"
+
+msgid "Enter six hexadecimal digits, for example #1F6FEB."
+msgstr "Digite seis dígitos hexadecimais, por exemplo #1F6FEB."

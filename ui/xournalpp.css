@@ -122,6 +122,21 @@ toolitem > box > label+label+button
 toolbar button,
 popover.toolbar button {
   padding:3px;
+  border-radius: 7px;
+}
+
+toolbar:not(.editing) button:hover,
+popover.toolbar button:hover {
+  border-color: alpha(#1f6feb, 0.45);
+  background-color: alpha(#5b9cff, 0.14);
+  background-image: none;
+}
+
+toolbar:not(.editing) button:checked,
+popover.toolbar button:checked {
+  border-color: alpha(#1f6feb, 0.6);
+  background-color: alpha(#5b9cff, 0.24);
+  background-image: none;
 }
 
 .orientationFormatBox > button > widget > box > image {

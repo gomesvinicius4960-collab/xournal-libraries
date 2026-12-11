@@ -33,6 +33,7 @@ auto LineStyleUndoAction::undo(Control* control) -> bool {
     doc->lock();
 
     for (LineStyleUndoActionEntry& e: this->data) {
+        r = r.unite(Range(e.s->getBoundingBox()));
         e.s->setLineStyle(e.oldStyle);
         r = r.unite(Range(e.s->getBoundingBox()));
     }
@@ -55,6 +56,7 @@ auto LineStyleUndoAction::redo(Control* control) -> bool {
     doc->lock();
 
     for (LineStyleUndoActionEntry& e: this->data) {
+        r = r.unite(Range(e.s->getBoundingBox()));
         e.s->setLineStyle(e.newStyle);
         r = r.unite(Range(e.s->getBoundingBox()));
     }

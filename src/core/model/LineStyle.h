@@ -21,7 +21,20 @@
 class ObjectInputStream;
 class ObjectOutputStream;
 
-enum class LineStyleProperty { Dashes, Texture, Opacity, Background, Edges };
+enum class LineStyleProperty { Dashes, Texture, Opacity, Background, Edges, Bucket };
+
+struct BucketStyle {
+    enum Pattern { Solid, Parallel, Cross, Dots };
+    Pattern pattern = Solid;
+    double angle = 45;
+    double spacing = 7;
+    double weight = 1;
+    double borderWidth = 0;
+    Color borderColor{0, 0, 0};
+    bool activeLayerOnly = false;
+
+    bool operator==(const BucketStyle&) const = default;
+};
 
 
 class LineStyle: public Serializable {
@@ -55,6 +68,9 @@ public:
     void setOpacity(double value);
     auto getBackground() const -> std::optional<Color> { return background; }
     void setBackground(std::optional<Color> color) { background = color; }
+    const std::optional<BucketStyle>& getBucketStyle() const { return bucket; }
+    void setBucketStyle(BucketStyle value);
+    void clearBucketStyle() { bucket.reset(); }
     bool hasRoundedEdges() const { return roundedEdges; }
     void setRoundedEdges(bool enabled) { roundedEdges = enabled; }
 
@@ -72,4 +88,5 @@ private:
     double opacity = 1;
     std::optional<Color> background;
     bool roundedEdges = false;
+    std::optional<BucketStyle> bucket;
 };

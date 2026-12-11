@@ -185,6 +185,8 @@ enum class Action : size_t {
     STROKE_OPACITY,
     DUPLICATE_SELECTION,
     STROKE_EDGES,
+    CONFIGURE_BUCKET_FILL,
+    CUSTOMIZE_LINE_DASHES,
 
     // Keep this last value
     ENUMERATOR_COUNT

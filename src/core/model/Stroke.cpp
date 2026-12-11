@@ -319,7 +319,7 @@ void Stroke::setToolType(StrokeTool type) { this->toolType = type; }
 auto Stroke::getToolType() const -> StrokeTool { return this->toolType; }
 
 void Stroke::setLineStyle(const LineStyle& style) {
-    if (lineStyle.getRoughness() != style.getRoughness()) {
+    if (lineStyle.getRoughness() != style.getRoughness() || lineStyle.getBucketStyle() != style.getBucketStyle()) {
         sizeCalculated = false;
     }
     this->lineStyle = style;
@@ -858,6 +858,9 @@ void Stroke::calcSize() const {
     halfThick = points[0].z != Point::NO_PRESSURE ? halfThick / 2.0 : this->width / 2.0;
 
     halfThick += lineStyle.getRoughness();
+    if (const auto& bucket = lineStyle.getBucketStyle()) {
+        halfThick += bucket->borderWidth / 2;
+    }
     auto minX = minSnapX - halfThick;
     auto minY = minSnapY - halfThick;
     auto maxX = maxSnapX + halfThick;

@@ -15,7 +15,8 @@ namespace {
 constexpr auto CUSTOM_KEY = "cust: ";
 
 const std::map<std::string, std::vector<double>> predefinedPatterns = {
-        {"dash", {6, 3}}, {"dashdot", {6, 3, 0.5, 3}}, {"dot", {0.5, 3}}};
+        {"dash", {6, 3}}, {"dashdot", {6, 3, 0.5, 3}}, {"dot", {0.5, 3}},
+        {"longdash", {12, 5}}, {"dashdotdot", {8, 3, 0.5, 3, 0.5, 3}}};
 
 auto formatStyle(const std::vector<double>& dashes) -> std::string {
 
@@ -39,6 +40,26 @@ auto formatStyle(const std::vector<double>& dashes) -> std::string {
 }  // namespace
 
 auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
+    if (style.starts_with("bucket:")) {
+        auto stream = serdes_stream<std::istringstream>(style.substr(7));
+        int pattern;
+        uint32_t color;
+        BucketStyle bucket;
+        if (!(stream >> pattern >> bucket.angle >> bucket.spacing >> bucket.weight >> bucket.borderWidth >>
+              color >> bucket.activeLayerOnly) || pattern < BucketStyle::Solid || pattern > BucketStyle::Dots) {
+            return {};
+        }
+        std::string appearance;
+        std::getline(stream >> std::ws, appearance);
+        if (appearance.starts_with("bucket:")) {
+            return {};
+        }
+        auto result = parseStyle(appearance);
+        bucket.pattern = static_cast<BucketStyle::Pattern>(pattern);
+        bucket.borderColor = Color(color);
+        result.setBucketStyle(bucket);
+        return result;
+    }
     if (style.starts_with("paint:")) {
         auto stream = serdes_stream<std::istringstream>(style.substr(6));
         double opacity = 1;
@@ -49,7 +70,7 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
         }
         std::string lineStyle;
         std::getline(stream >> std::ws, lineStyle);
-        if (lineStyle.starts_with("paint:")) {
+        if (lineStyle.starts_with("paint:") || lineStyle.starts_with("bucket:")) {
             return {};
         }
         auto result = parseStyle(lineStyle);
@@ -69,7 +90,7 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
         }
         std::string dashStyle;
         std::getline(stream >> std::ws, dashStyle);
-        if (dashStyle.starts_with("rough:") || dashStyle.starts_with("paint:")) {
+        if (dashStyle.starts_with("rough:") || dashStyle.starts_with("paint:") || dashStyle.starts_with("bucket:")) {
             return {};
         }
         auto result = parseStyle(dashStyle);
@@ -93,12 +114,12 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
     std::vector<double> dashes;
 
     dashStream.seekg(strlen(CUSTOM_KEY));
-    for (double value; dashStream >> value;) {
+    while (dashStream >> std::ws && !dashStream.eof()) {
+        double value;
+        if (!(dashStream >> value) || value < 0 || value > 1000 || dashes.size() >= 64) {
+            return {};
+        }
         dashes.push_back(value);
-    }
-
-    if (dashes.empty()) {
-        return LineStyle();
     }
 
     LineStyle ls;
@@ -107,6 +128,16 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
 }
 
 auto StrokeStyle::formatStyle(const LineStyle& style, bool includeAppearance) -> std::string {
+    if (includeAppearance && style.getBucketStyle()) {
+        const auto& paint = *style.getBucketStyle();
+        auto stream = serdes_stream<std::ostringstream>();
+        auto appearance = style;
+        appearance.clearBucketStyle();
+        stream << "bucket:" << paint.pattern << ' ' << paint.angle << ' ' << paint.spacing << ' ' << paint.weight << ' '
+               << paint.borderWidth << ' ' << uint32_t(paint.borderColor) << ' ' << paint.activeLayerOnly << ' '
+               << formatStyle(appearance, true);
+        return stream.str();
+    }
     if (includeAppearance && (style.getOpacity() != 1 || style.getBackground() || style.hasRoundedEdges())) {
         auto plain = style;
         plain.setOpacity(1);

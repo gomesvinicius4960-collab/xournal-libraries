@@ -130,4 +130,6 @@ constexpr const char* ACTION_NAMES[] = {  // Action to string conversion map
         "stroke-background",
         "stroke-opacity",
         "duplicate-selection",
-        "stroke-edges"};
+        "stroke-edges",
+        "configure-bucket-fill",
+        "customize-line-dashes"};

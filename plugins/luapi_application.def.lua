@@ -1283,6 +1283,8 @@ function app.setFont(font) end
 ---| "stroke-opacity"
 ---| "duplicate-selection"
 ---| "stroke-edges"
+---| "configure-bucket-fill"
+---| "customize-line-dashes"
 
 ---@enum
 app.C = {

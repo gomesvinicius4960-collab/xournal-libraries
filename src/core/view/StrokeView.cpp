@@ -84,6 +84,94 @@ static std::vector<Point> roughenedPath(const std::vector<Point>& points, double
     return result;
 }
 
+// Bucket contours are stored as a winding path with retraced connectors between rings.
+static void appendBucketContours(cairo_t* cr, const std::vector<Point>& points) {
+    size_t start = 0;
+    while (start < points.size()) {
+        const auto& first = points[start];
+        cairo_move_to(cr, first.x, first.y);
+        size_t end = start + 1;
+        while (end < points.size() && !points[end].equalsPos(first)) {
+            cairo_line_to(cr, points[end].x, points[end].y);
+            ++end;
+        }
+        if (end == points.size()) {
+            break;
+        }
+        cairo_close_path(cr);
+        start = end + (start == 0 ? 1 : 2);
+    }
+}
+
+static void drawHatch(cairo_t* cr, const BucketStyle& paint, const LineStyle& style, double angle) {
+    xoj::util::CairoSaveGuard guard(cr);
+    cairo_rotate(cr, angle * std::numbers::pi / 180);
+    double left, top, right, bottom;
+    cairo_clip_extents(cr, &left, &top, &right, &bottom);
+    const double spacing = std::max(paint.spacing, (bottom - top) / 8192);
+    if (!std::isfinite(spacing) || !(bottom > top && right > left)) {
+        return;
+    }
+    const double start = std::floor(top / spacing) * spacing;
+    const double x = std::floor(left / spacing) * spacing - spacing;
+    cairo_set_line_width(cr, paint.weight);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    if (paint.pattern == BucketStyle::Dots) {
+        const double dots[] = {0, spacing};
+        cairo_set_dash(cr, dots, 2, 0);
+    } else {
+        const auto& dash = style.getDashes();
+        cairo_set_dash(cr, dash.data(), static_cast<int>(dash.size()), 0);
+    }
+    for (int i = 0; i < 8194; ++i) {
+        const double y = start + i * spacing;
+        if (y > bottom + paint.weight / 2) {
+            break;
+        }
+        cairo_move_to(cr, x, y);
+        cairo_line_to(cr, right + paint.weight, y);
+    }
+    cairo_stroke(cr);
+}
+
+static void drawBucket(const Stroke& stroke, const Context& ctx, const BucketStyle& paint) {
+    auto* cr = ctx.cr;
+    xoj::util::CairoSaveGuard guard(cr);
+    const auto& style = stroke.getLineStyle();
+    const auto& points = stroke.getPointVector();
+    const double visibility = style.getOpacity() * (ctx.fadeOutNonAudio ? OPACITY_NO_AUDIO : 1);
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+    cairo_set_fill_rule(cr, CAIRO_FILL_RULE_WINDING);
+    const auto color = style.getBackground().value_or(stroke.getColor());
+    const double fillAlpha = visibility * (style.getBackground() ? color.alpha : std::max(0, stroke.getFill())) / 255;
+    if (fillAlpha > 0) {
+        Util::cairo_set_source_rgbi(cr, ctx.noColor ? Colors::white : color, fillAlpha);
+        appendBucketContours(cr, points);
+        if (paint.pattern == BucketStyle::Solid) {
+            cairo_fill(cr);
+        } else {
+            xoj::util::CairoSaveGuard clipGuard(cr);
+            cairo_clip(cr);
+            cairo_translate(cr, points.front().x, points.front().y);
+            drawHatch(cr, paint, style, paint.angle);
+            if (paint.pattern == BucketStyle::Cross) {
+                drawHatch(cr, paint, style, paint.angle + 90);
+            }
+        }
+    }
+    if (paint.borderWidth > 0 && paint.borderColor.alpha > 0) {
+        Util::cairo_set_source_rgbi(cr, ctx.noColor ? Colors::white : paint.borderColor,
+                                   visibility * paint.borderColor.alpha / 255);
+        cairo_set_line_width(cr, paint.borderWidth);
+        cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+        const auto& dash = style.getDashes();
+        cairo_set_dash(cr, dash.data(), static_cast<int>(dash.size()), 0);
+        appendBucketContours(cr, points);
+        cairo_stroke(cr);
+    }
+}
+
 void StrokeView::draw(const Context& ctx) const {
 
     if (s->getPointCount() < 2) {
@@ -93,6 +181,10 @@ void StrokeView::draw(const Context& ctx) const {
     }
 
     const auto& style = s->getLineStyle();
+    if (const auto& bucket = style.getBucketStyle()) {
+        drawBucket(*s, ctx, *bucket);
+        return;
+    }
     auto decorated = style.hasRoundedEdges() ? roundedPolygon(s->getPointVector()) : std::vector<Point>{};
     if (style.getRoughness() > 0 && s->getWidth() > 0) {
         const auto& original = decorated.empty() ? s->getPointVector() : decorated;

@@ -634,6 +634,11 @@
      </item>
     </submenu>
     <item>
+     <attribute name="label" translatable="yes">Color palette</attribute>
+     <attribute name="action">win.select-color</attribute>
+     <attribute name="accel">&lt;Ctrl&gt;&lt;Alt&gt;c</attribute>
+    </item>
+    <item>
      <attribute name="label" translatable="yes">Stroke Background</attribute>
      <attribute name="action">win.stroke-background</attribute>
     </item>
@@ -658,6 +663,15 @@
      <attribute name="label" translatable="yes">Excalidraw Libraries</attribute>
      <attribute name="action">win.excalidraw-library</attribute>
      <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;j</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Bucket Fill Settings</attribute>
+     <attribute name="action">win.configure-bucket-fill</attribute>
+     <attribute name="accel">&lt;Ctrl&gt;&lt;Alt&gt;b</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Customize Line Pattern</attribute>
+     <attribute name="action">win.customize-line-dashes</attribute>
     </item>
     <item>
      <attribute name="label" translatable="yes">Bucket Fill</attribute>

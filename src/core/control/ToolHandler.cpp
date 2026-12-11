@@ -9,6 +9,7 @@
 
 #include <glib.h>  // for g_warning, g_error
 
+#include "gui/toolbarMenubar/model/CustomPalette.h"
 #include "control/Tool.h"  // for Tool, Tool::toolSizes
 #include "control/settings/ButtonConfig.h"
 #include "control/settings/Settings.h"  // for SElement, Settings
@@ -359,6 +360,7 @@ void ToolHandler::setColor(Color color, bool userSelection) {
     tool->setColor(color);
     this->stateChangeListener->toolColorChanged();
     if (userSelection) {
+        xoj::colors::recordCustomColor(color);
         // ensure that tool color alpha is re-applied on new selected color;
         setColorAlpha(*tool, currentAlpha);
         this->stateChangeListener->changeColorOfSelection();

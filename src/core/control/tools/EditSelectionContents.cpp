@@ -257,6 +257,12 @@ auto EditSelectionContents::setLineStyle(LineStyle style, LineStyleProperty prop
                 case LineStyleProperty::Edges:
                     newStyle.setRoundedEdges(style.hasRoundedEdges());
                     break;
+                case LineStyleProperty::Bucket:
+                    if (s->getWidth() > 0 || s->getFill() <= 0) {
+                        continue;
+                    }
+                    newStyle = style;
+                    break;
             }
             if (newStyle == lastLineStyle) {
                 continue;

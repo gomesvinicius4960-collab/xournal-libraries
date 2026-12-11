@@ -45,6 +45,7 @@
 #include "control/tools/TextEditor.h"                            // for Text...
 #include "control/xojfile/LoadHandler.h"                         // for Load...
 #include "control/zoom/ZoomControl.h"                            // for Zoom...
+#include "gui/toolbarMenubar/model/CustomPalette.h"
 #include "gui/FloatingToolbox.h"                                 // for Floa...
 #include "gui/MainWindow.h"                                      // for Main...
 #include "gui/PageView.h"                                        // for XojP...
@@ -1319,7 +1320,9 @@ void Control::eraserTypeChanged() {
 
 auto Control::getLineStyleToSelect() -> std::optional<string> const {
     std::optional<std::string> style;
-    if (auto* tool = toolHandler->getActiveTool(); tool->getToolType() == TOOL_PEN) {
+    if (auto* tool = toolHandler->getActiveTool();
+        tool->getToolType() == TOOL_PEN || tool->getToolType() == TOOL_BUCKET_FILL ||
+        tool->getToolType() == TOOL_HIGHLIGHTER) {
         style = StrokeStyle::formatStyle(tool->getLineStyle());
     }
 
@@ -1340,7 +1343,7 @@ auto Control::getLineStyleToSelect() -> std::optional<string> const {
         if (e->getType() == ELEMENT_STROKE) {
             const auto* s = dynamic_cast<const Stroke*>(e);
 
-            if (s->getToolType().hasLineStyle()) {
+            if (s->getToolType().hasLineStyle() || s->getToolType() == StrokeTool::HIGHLIGHTER) {
                 style = StrokeStyle::formatStyle(s->getLineStyle());
 
                 if (isFirstPenStrokeElement) {
@@ -2071,24 +2074,11 @@ void Control::showFontDialog() {
 }
 
 void Control::showColorChooserDialog() {
-    this->actionDB->enableAction(Action::SELECT_COLOR, false);  // Only one dialog
-    auto* dlg = gtk_color_chooser_dialog_new(_("Select color"), GTK_WINDOW(this->win->getWindow()));
-    GdkRGBA c = Util::argb_to_GdkRGBA(toolHandler->getColor());
-    gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(dlg), &c);
-    gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(dlg), false);
-
-    auto popup = xoj::popup::PopupWindowWrapper<XojMsgBox>(
-            GTK_DIALOG(dlg),
-            [this, dlg](int response) {
-                if (response == GTK_RESPONSE_OK) {
-                    GdkRGBA c;
-                    gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(dlg), &c);
-                    this->actionDB->fireChangeActionState(Action::TOOL_COLOR, Util::GdkRGBA_to_rgb(c));
-                }
-                this->actionDB->enableAction(Action::SELECT_COLOR, true);
-            },
-            XojMsgBox::IMMEDIATE);  // We need IMMEDIATE so accessing GTK_COLOR_CHOOSER(dlg) is not UB
-    popup.show(GTK_WINDOW(this->win->getWindow()));
+    this->actionDB->enableAction(Action::SELECT_COLOR, false);
+    if (auto color = xoj::colors::chooseColor(getGtkWindow(), getPalette(), toolHandler->getColor())) {
+        this->actionDB->fireChangeActionState(Action::TOOL_COLOR, *color);
+    }
+    this->actionDB->enableAction(Action::SELECT_COLOR, true);
 }
 
 void Control::updateWindowTitle() {
@@ -2793,17 +2783,25 @@ void Control::setFill(bool fill) {
     toolHandler->setFillEnabled(fill);
 }
 
+static ToolType linePatternTool(ToolType type) {
+    return type == TOOL_BUCKET_FILL || type == TOOL_HIGHLIGHTER ? type : TOOL_PEN;
+}
+
 void Control::setLineStyle(const string& style) {
     LineStyle stl = StrokeStyle::parseStyle(style);
 
     if (this->win && this->win->getXournal()->getSelection()) {
         undoRedo->addUndoAction(this->win->getXournal()->getSelection()->setLineStyle(stl, LineStyleProperty::Dashes));
-    } else if (this->toolHandler->getActiveTool()->getToolType() != TOOL_PEN) {
+    } else if (this->toolHandler->getActiveTool()->getToolType() != TOOL_PEN &&
+               this->toolHandler->getActiveTool()->getToolType() != TOOL_BUCKET_FILL &&
+               this->toolHandler->getActiveTool()->getToolType() != TOOL_HIGHLIGHTER) {
         this->selectTool(TOOL_PEN);
     }
-    auto current = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    const auto type = linePatternTool(toolHandler->getToolType());
+    auto current = toolHandler->getTool(type).getLineStyle();
     current.setDashes(std::vector<double>(stl.getDashes()));
-    this->toolHandler->setLineStyle(current);
+    toolHandler->getTool(type).setLineStyle(current);
+    toolLineStyleChanged();
 }
 
 void Control::setStrokeRoughness(double roughness, double spacing) {
@@ -2852,6 +2850,7 @@ void Control::chooseStrokeBackground() {
     auto* widget = gtk_color_chooser_dialog_new(_("Stroke Background"), getGtkWindow());
     auto* chooser = GTK_COLOR_CHOOSER(widget);
     gtk_color_chooser_set_use_alpha(chooser, true);
+    xoj::colors::addPaletteSwatches(chooser, getPalette());
     auto rgba = Util::argb_to_GdkRGBA(style.getBackground().value_or(Color{}));
     gtk_color_chooser_set_rgba(chooser, &rgba);
     const int response = gtk_dialog_run(GTK_DIALOG(widget));
@@ -2860,15 +2859,174 @@ void Control::chooseStrokeBackground() {
     if (response != GTK_RESPONSE_OK) {
         return;
     }
-    style.setBackground(Util::GdkRGBA_to_argb(rgba));
+    const auto background = Util::GdkRGBA_to_argb(rgba);
+    if (background.alpha && style.getBackground() != background) {
+        xoj::colors::rememberEditedColor(background, getPalette());
+    }
+    style.setBackground(background);
     if (auto* selection = win->getXournal()->getSelection()) {
         undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Background));
     }
-    toolHandler->setLineStyle(style);
+    toolHandler->getTool(TOOL_PEN).setLineStyle(style);
+    toolLineStyleChanged();
+}
+
+void Control::customizeLineDashes() {
+    const auto type = linePatternTool(toolHandler->getToolType());
+    auto current = StrokeStyle::formatStyle(toolHandler->getTool(type).getLineStyle());
+    auto* dialog = gtk_dialog_new_with_buttons(_("Line Pattern"), getGtkWindow(), GTK_DIALOG_MODAL,
+                                               _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
+                                               nullptr);
+    auto* box = GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog)));
+    gtk_container_set_border_width(GTK_CONTAINER(box), 12);
+    gtk_box_pack_start(box, gtk_label_new(_("Use plain, dash, dot, dashdot, longdash, dashdotdot, or lengths in points (6 3 1 3).")),
+                       false, false, 6);
+    auto* input = gtk_entry_new();
+    gtk_entry_set_max_length(GTK_ENTRY(input), 256);
+    gtk_entry_set_activates_default(GTK_ENTRY(input), true);
+    gtk_entry_set_text(GTK_ENTRY(input), current.starts_with("cust: ") ? current.c_str() + 6 : current.c_str());
+    gtk_box_pack_start(box, input, false, false, 6);
+    gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+    gtk_widget_show_all(GTK_WIDGET(box));
+    while (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        const std::string text = gtk_entry_get_text(GTK_ENTRY(input));
+        if (text == "plain" || StrokeStyle::parseStyle(text).hasDashes()) {
+            setLineStyle(text);
+            break;
+        }
+        if (StrokeStyle::parseStyle("cust: " + text).hasDashes()) {
+            setLineStyle("cust: " + text);
+            break;
+        }
+        XojMsgBox::showErrorToUser(GTK_WINDOW(dialog), _("Enter a preset or a sequence of nonnegative lengths with at least one positive value."));
+    }
+    gtk_widget_destroy(dialog);
+}
+
+void Control::configureBucketFill() {
+    auto& tool = toolHandler->getTool(TOOL_BUCKET_FILL);
+    auto style = tool.getLineStyle();
+    Color color = tool.getColor();
+    auto* selection = win->getXournal()->getSelection();
+    bool editingFill = false;
+    if (selection) {
+        for (const auto* element: selection->getElementsView()) {
+            const auto* stroke = dynamic_cast<const Stroke*>(element);
+            if (stroke && stroke->getFill() > 0 && stroke->getWidth() == 0) {
+                style = stroke->getLineStyle();
+                color = style.getBackground().value_or(stroke->getColor());
+                editingFill = true;
+                break;
+            }
+        }
+    }
+    auto paint = style.getBucketStyle().value_or(BucketStyle{});
+    auto* dialog = gtk_dialog_new_with_buttons(_("Bucket Fill Settings"), getGtkWindow(), GTK_DIALOG_MODAL,
+                                               _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
+                                               nullptr);
+    auto* grid = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
+    gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
+    auto attach = [&](const char* title, GtkWidget* widget, int row) {
+        auto* label = gtk_label_new(title);
+        gtk_widget_set_halign(label, GTK_ALIGN_START);
+        gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
+        gtk_grid_attach(GTK_GRID(grid), widget, 1, row, 1, 1);
+    };
+    auto spin = [&](const char* title, double min, double max, double step, double value, int row) {
+        auto* widget = gtk_spin_button_new_with_range(min, max, step);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(widget), value);
+        attach(title, widget, row);
+        return GTK_SPIN_BUTTON(widget);
+    };
+    auto colorButton = [&](const char* title, Color value, int row, bool useAlpha) {
+        const auto rgba = Util::argb_to_GdkRGBA(value);
+        auto* widget = gtk_color_button_new_with_rgba(&rgba);
+        gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(widget), useAlpha);
+        xoj::colors::addPaletteSwatches(GTK_COLOR_CHOOSER(widget), getPalette());
+        attach(title, widget, row);
+        return GTK_COLOR_CHOOSER(widget);
+    };
+
+    auto* pattern = GTK_COMBO_BOX_TEXT(gtk_combo_box_text_new());
+    for (const auto* name: {_("Solid"), _("Parallel hatch"), _("Crosshatch"), _("Dots")}) {
+        gtk_combo_box_text_append_text(pattern, name);
+    }
+    gtk_combo_box_set_active(GTK_COMBO_BOX(pattern), paint.pattern);
+    attach(_("Fill pattern"), GTK_WIDGET(pattern), 0);
+    auto* fillColor = colorButton(_("Fill color"), color, 1, false);
+    auto* opacity = spin(_("Opacity (%)"), 0, 100, 1, style.getOpacity() * 100, 2);
+    auto* angle = spin(_("Hatch angle (°)"), -180, 180, 1, paint.angle, 3);
+    auto* spacing = spin(_("Hatch spacing (pt)"), 2, 100, .5, paint.spacing, 4);
+    auto* weight = spin(_("Hatch width (pt)"), .1, 20, .1, paint.weight, 5);
+    auto* border = spin(_("Border width (pt, 0 hides it)"), 0, 30, .1, paint.borderWidth, 6);
+    auto* borderColor = colorButton(_("Border color"), paint.borderColor, 7, true);
+    auto* dashes = gtk_entry_new();
+    const auto dashText = StrokeStyle::formatStyle(style);
+    gtk_entry_set_max_length(GTK_ENTRY(dashes), 256);
+    gtk_entry_set_text(GTK_ENTRY(dashes), dashText.starts_with("cust: ") ? dashText.c_str() + 6 : dashText.c_str());
+    gtk_widget_set_tooltip_text(dashes, _("Example: dash, dot, longdash, or 6 3 1 3"));
+    attach(_("Line pattern"), dashes, 8);
+    auto* scope = gtk_check_button_new_with_label(_("Use boundaries from the active layer only"));
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(scope), paint.activeLayerOnly);
+    gtk_grid_attach(GTK_GRID(grid), scope, 0, 9, 2, 1);
+    gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
+    gtk_widget_show_all(grid);
+    while (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        const std::string input = gtk_entry_get_text(GTK_ENTRY(dashes));
+        auto dashStyle = StrokeStyle::parseStyle(input);
+        if (input != "plain" && !dashStyle.hasDashes()) {
+            dashStyle = StrokeStyle::parseStyle("cust: " + input);
+            if (!dashStyle.hasDashes()) {
+                XojMsgBox::showErrorToUser(GTK_WINDOW(dialog), _("Invalid line pattern."));
+                continue;
+            }
+        }
+        auto readColor = [](GtkColorChooser* chooser) {
+            GdkRGBA rgba;
+            gtk_color_chooser_get_rgba(chooser, &rgba);
+            return Util::GdkRGBA_to_argb(rgba);
+        };
+        const auto previousColor = color;
+        color = readColor(fillColor);
+        color.alpha = 255;
+        if (color != previousColor) {
+            xoj::colors::rememberEditedColor(color, getPalette());
+        }
+        paint.pattern = static_cast<BucketStyle::Pattern>(gtk_combo_box_get_active(GTK_COMBO_BOX(pattern)));
+        paint.angle = gtk_spin_button_get_value(angle);
+        paint.spacing = gtk_spin_button_get_value(spacing);
+        paint.weight = gtk_spin_button_get_value(weight);
+        paint.borderWidth = gtk_spin_button_get_value(border);
+        const auto outline = readColor(borderColor);
+        if (outline.alpha && outline != paint.borderColor) {
+            xoj::colors::rememberEditedColor(outline, getPalette());
+        }
+        paint.borderColor = outline;
+        paint.activeLayerOnly = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(scope));
+        style.setBucketStyle(paint);
+        style.setDashes(std::vector<double>(dashStyle.getDashes()));
+        style.setOpacity(gtk_spin_button_get_value(opacity) / 100);
+        if (editingFill) {
+            style.setBackground(color);
+            undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Bucket));
+        } else {
+            style.setBackground(std::nullopt);
+            tool.setLineStyle(style);
+            tool.setColor(color);
+            selectTool(TOOL_BUCKET_FILL);
+            toolColorChanged();
+            toolLineStyleChanged();
+        }
+        break;
+    }
+    gtk_widget_destroy(dialog);
 }
 
 void Control::chooseStrokeOpacity() {
-    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    auto& tool = toolHandler->getTool(linePatternTool(toolHandler->getToolType()));
+    auto style = tool.getLineStyle();
     auto* dialog = gtk_dialog_new_with_buttons(_("Stroke Opacity"), getGtkWindow(), GTK_DIALOG_MODAL,
                                                _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
                                                nullptr);
@@ -2885,7 +3043,8 @@ void Control::chooseStrokeOpacity() {
         if (auto* selection = win->getXournal()->getSelection()) {
             undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Opacity));
         }
-        toolHandler->setLineStyle(style);
+        tool.setLineStyle(style);
+        toolLineStyleChanged();
     }
 }
 
@@ -2895,7 +3054,8 @@ void Control::setRoundedStrokeEdges(bool rounded) {
     if (auto* selection = win->getXournal()->getSelection()) {
         undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Edges));
     }
-    toolHandler->setLineStyle(style);
+    toolHandler->getTool(TOOL_PEN).setLineStyle(style);
+    toolLineStyleChanged();
 }
 
 void Control::duplicateSelection() {

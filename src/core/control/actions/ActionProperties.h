@@ -211,6 +211,16 @@ struct ActionProperties<Action::STROKE_OPACITY> {
 };
 
 template <>
+struct ActionProperties<Action::CONFIGURE_BUCKET_FILL> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->configureBucketFill(); }
+};
+
+template <>
+struct ActionProperties<Action::CUSTOMIZE_LINE_DASHES> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->customizeLineDashes(); }
+};
+
+template <>
 struct ActionProperties<Action::STROKE_EDGES> {
     using parameter_type = bool;
     static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
@@ -1080,6 +1090,7 @@ struct ActionProperties<Action::TOOL_COLOR> {
 
 template <>
 struct ActionProperties<Action::SELECT_COLOR> {
+    static constexpr const char* accelerators[] = {"<Ctrl><Alt>c", nullptr};
     static bool initiallyEnabled(Control* ctrl) { return ctrl->getToolHandler()->hasCapability(TOOL_CAP_COLOR); }
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->showColorChooserDialog(); }
 };

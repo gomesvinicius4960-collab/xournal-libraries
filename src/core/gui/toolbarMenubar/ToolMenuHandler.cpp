@@ -407,6 +407,8 @@ void ToolMenuHandler::initToolItems() {
                                 _("Sticky Note"));
     emplaceCustomItemWithTarget("BUCKET_FILL", Cat::TOOLS, Action::SELECT_TOOL, TOOL_BUCKET_FILL, "tool-bucket-fill",
                                 _("Bucket Fill"));
+    emplaceCustomItem("BUCKET_FILL_SETTINGS", Cat::TOOLS, Action::CONFIGURE_BUCKET_FILL, "tool-bucket-fill",
+                      _("Bucket Fill Settings"));
     emplaceCustomItemWithTarget("LINK", Cat::TOOLS, Action::SELECT_TOOL, TOOL_LINK, "tool-link", _("Add/Edit Link"));
     emplaceCustomItemWithTarget("MATH_TEX", Cat::TOOLS, Action::SELECT_TOOL, TOOL_LATEX, "tool-math-tex",
                                 _("Add/Edit TeX"));

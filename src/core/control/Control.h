@@ -366,6 +366,8 @@ public:
     void customizeStrokeTexture();
     void chooseStrokeBackground();
     void chooseStrokeOpacity();
+    void configureBucketFill();
+    void customizeLineDashes();
     void setRoundedStrokeEdges(bool rounded);
     void duplicateSelection();
     void arrangeSelectionGeometry(std::string_view operation);

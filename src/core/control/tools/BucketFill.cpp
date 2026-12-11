@@ -157,10 +157,13 @@ void xoj::tool::fillBoundedRegion(Control* control, const PageRef& page, xoj::ut
 
     auto* document = control->getDocument();
     auto* layer = page->getSelectedLayer();
+    auto style = control->getToolHandler()->getTool(TOOL_BUCKET_FILL).getLineStyle();
+    const auto paint = style.getBucketStyle().value_or(BucketStyle{});
+    style.setBucketStyle(paint);
     {
         std::shared_lock lock(*document);
         for (const auto* visibleLayer: page->getLayersView()) {
-            if (!visibleLayer->isVisible()) {
+            if (!visibleLayer->isVisible() || (paint.activeLayerOnly && visibleLayer != layer)) {
                 continue;
             }
             for (const auto* element: visibleLayer->getElementsView()) {
@@ -199,6 +202,7 @@ void xoj::tool::fillBoundedRegion(Control* control, const PageRef& page, xoj::ut
     auto stroke = std::make_unique<Stroke>();
     stroke->setWidth(0);
     stroke->setFill(255);
+    stroke->setLineStyle(style);
     stroke->setColor(control->getToolHandler()->getColor());
     stroke->setPointVector(std::move(outline));
     const auto* inserted = stroke.get();

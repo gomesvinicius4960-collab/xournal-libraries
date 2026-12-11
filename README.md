@@ -1,5 +1,7 @@
 # Xournal Libraries
 
+![Xournal Libraries, anotações, diagramas e bibliotecas editáveis. A capa reúne preto, cinzas frios, azuis e rosas.](readme/exemplos/capa.png)
+
 Fork do [Xournal++](https://github.com/xournalpp/xournalpp) que traz ferramentas e bibliotecas do [Excalidraw](https://excalidraw.com/) para um editor de anotações com caneta, documentos PDF e arquivos `.xopp`. A borracha no modo **Padrão** remove apenas os trechos atingidos de um traço.
 
 ## Recursos do fork
@@ -11,6 +13,34 @@ Fork do [Xournal++](https://github.com/xournalpp/xournalpp) que traz ferramentas
 | Textura do traço | Em **Ferramentas → Textura do traço**, escolha **Limpo**, **À mão livre** ou **Tremido**. Em **Personalizar textura**, ajuste o desvio e o espaçamento das ondas. As propriedades podem ser alteradas em traços já desenhados. |
 | Aparência e organização | Ajuste o fundo, a opacidade e os cantos de polígonos simples. No menu **Editar**, alinhe, distribua, reordene ou duplique a seleção. |
 | Losango, nota adesiva e balde | Use `Ctrl+9`, `Ctrl+Shift+N` e `Ctrl+Shift+B`, respectivamente. O balde preenche regiões fechadas por traços visíveis e preserva vazios internos. |
+
+## Exemplos na prática
+
+### Paleta de cores
+
+Abra **Ferramentas → Paleta de cores**. As **32 cores básicas** incluem preto puro, azuis, rosas e cinzas frios. Você pode escolher um tom pelo seletor ou inserir um código como `#1F6FEB`. As dez cores personalizadas aplicadas com mais frequência ficam no topo, com desempate pelo uso mais recente. O histórico é mantido ao reiniciar o aplicativo.
+
+![Seletor de cores do Xournal Libraries com dez cores personalizadas no topo, seguida da grade de cores básicas e do campo hexadecimal.](readme/exemplos/paleta.png)
+
+### Preenchimentos em camadas
+
+Abra **Ferramentas → Configurações do balde de preenchimento** (`Ctrl+Alt+B`). Escolha entre sólido, hachuras paralelas, hachuras cruzadas e pontos. Ajuste a cor, a opacidade, o ângulo, o espaçamento e a espessura das hachuras. Defina a largura da borda em **0** para deixar somente o preenchimento.
+
+Para sobrepor preenchimentos, use camadas diferentes e ajuste a opacidade de cada preenchimento. Se quiser restringir o contorno de referência, marque **Usar apenas os limites da camada ativa**. A mesma janela permite editar um preenchimento existente após selecioná-lo.
+
+![Configurações do balde ao lado de uma região azul preenchida que preserva uma abertura interna.](readme/exemplos/balde.png)
+
+### Padrões de linha
+
+Use **Ferramentas → Personalizar padrão de linha** para escolher um padrão predefinido ou informar comprimentos em pontos. Por exemplo, `6 3 1 3` alterna um traço de 6 pontos, um intervalo de 3, um traço de 1 e outro intervalo de 3. O balde também aceita esses padrões em suas configurações.
+
+![Janela de padrão de linha com uma sequência personalizada e uma região hachurada ao fundo.](readme/exemplos/padrao-de-linha.png)
+
+### Colagem editável do Excalidraw
+
+O exemplo mostra um conjunto importado e selecionado no Xournal Libraries. Você pode separar a seleção para editar formas e textos individualmente.
+
+![Formas geométricas e texto importados do Excalidraw e selecionados no Xournal Libraries.](readme/exemplos/colagem-editavel.png)
 
 ### Grupos, quadros e setas
 
@@ -35,6 +65,10 @@ cmake --install build
 ```
 
 Para usar a versão compilada, abra `~/.local/bin/xournalpp`. Os guias e instaladores do projeto original descrevem os recursos do Xournal++; para usar os recursos deste fork, compile a partir deste repositório.
+
+## Identidade visual reutilizável
+
+A habilidade [Visual moderno](skills/visual-moderno/SKILL.md) reúne a estrutura de cartões, os papéis de cor em temas claro e escuro e regras de composição para interfaces, fluxogramas e documentação. Os valores hexadecimais e as medidas estão na [referência visual](skills/visual-moderno/references/paleta.md).
 
 ## Sobre o projeto
 

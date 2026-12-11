@@ -498,6 +498,7 @@ TEST(UtilObjectIOStream, roughStrokeStyleRoundTrip) {
     style.setOpacity(.75);
     style.setBackground(Colors::red);
     style.setRoundedEdges(true);
+    style.setBucketStyle({BucketStyle::Parallel, -30, 9, 1.2, 2, Colors::black, false});
     EXPECT_EQ(StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true)), style);
 
     ObjectOutputStream output(new BinObjectEncoding);

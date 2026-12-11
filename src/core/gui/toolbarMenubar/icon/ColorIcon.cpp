@@ -33,7 +33,14 @@ auto newGdkPixbuf(Color color, int size, bool circle, std::optional<Color> secon
         const double radius = mid - PADDING;
         cairo_arc(cr.get(), mid, mid, radius, 0, 2 * M_PI);
     } else {
-        cairo_rectangle(cr.get(), PADDING, PADDING, size - 2 * PADDING, size - 2 * PADDING);
+        const double radius = .18 * size;
+        const double low = PADDING + radius;
+        const double high = size - low;
+        cairo_arc(cr.get(), high, low, radius, -M_PI / 2, 0);
+        cairo_arc(cr.get(), high, high, radius, 0, M_PI / 2);
+        cairo_arc(cr.get(), low, high, radius, M_PI / 2, M_PI);
+        cairo_arc(cr.get(), low, low, radius, M_PI, 1.5 * M_PI);
+        cairo_close_path(cr.get());
     }
     cairo_fill_preserve(cr.get());
 
