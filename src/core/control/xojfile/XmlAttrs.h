@@ -58,6 +58,9 @@ constexpr auto X_COORD_STR = u8"x";  // also in link
 constexpr auto Y_COORD_STR = u8"y";  // also in link
 constexpr auto ALIGN_STR = u8"align";  // also in link
 constexpr auto JUSTIFY_STR = u8"justify";
+constexpr auto STICKY_NOTE_STR = u8"sticky-note";
+constexpr auto OBJECT_GROUP_STR = u8"object-group";
+constexpr auto OBJECT_LINKS_STR = u8"object-links";
 
 // image
 constexpr auto LEFT_POS_STR = u8"left";      // also in teximage

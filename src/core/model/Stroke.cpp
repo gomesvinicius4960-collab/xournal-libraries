@@ -90,6 +90,7 @@ Stroke::~Stroke() = default;
  */
 void Stroke::applyStyleFrom(const Stroke* other) {
     setColor(other->getColor());
+    setObjectGroup(other->getObjectGroup());
     setToolType(other->getToolType());
     setWidth(other->getWidth());
     setFill(other->getFill());
@@ -102,6 +103,7 @@ void Stroke::applyStyleFrom(const Stroke* other) {
 auto Stroke::cloneStroke() const -> std::unique_ptr<Stroke> {
     auto s = std::make_unique<Stroke>();
     s->applyStyleFrom(this);
+    s->setObjectLinks(this->getObjectLinks());
     s->points = this->points;
     s->boundingBox = this->boundingBox;
     s->snappedBounds = this->snappedBounds;
@@ -290,10 +292,11 @@ void Stroke::setPointVectorInternal(const Range* const snappingBox) {
         xoj_assert(snappingBox->isValid());
         this->snappedBounds = xoj::util::Rectangle<double>(*snappingBox);
 
-        this->boundingBox.x = snappingBox->minX - 0.5 * this->width;
-        this->boundingBox.y = snappingBox->minY - 0.5 * this->width;
-        this->boundingBox.width = snappingBox->getWidth() + this->width;
-        this->boundingBox.height = snappingBox->getHeight() + this->width;
+        const double padding = 0.5 * this->width + lineStyle.getRoughness();
+        this->boundingBox.x = snappingBox->minX - padding;
+        this->boundingBox.y = snappingBox->minY - padding;
+        this->boundingBox.width = snappingBox->getWidth() + 2 * padding;
+        this->boundingBox.height = snappingBox->getHeight() + 2 * padding;
         this->sizeCalculated = true;
     }
 }
@@ -315,7 +318,12 @@ void Stroke::setToolType(StrokeTool type) { this->toolType = type; }
 
 auto Stroke::getToolType() const -> StrokeTool { return this->toolType; }
 
-void Stroke::setLineStyle(const LineStyle& style) { this->lineStyle = style; }
+void Stroke::setLineStyle(const LineStyle& style) {
+    if (lineStyle.getRoughness() != style.getRoughness()) {
+        sizeCalculated = false;
+    }
+    this->lineStyle = style;
+}
 
 auto Stroke::getLineStyle() const -> const LineStyle& { return this->lineStyle; }
 
@@ -501,15 +509,27 @@ auto Stroke::intersects(double x, double y, double halfEraserSize) const -> bool
 
 double Stroke::distanceTo(double x, double y) const {
     double distance = std::numeric_limits<double>::max();
+    const bool fillOnly = this->width == 0 && (this->fill > 0 || lineStyle.getBackground().value_or(Color{}).alpha > 0);
+    int winding = 0;
     for (auto&& [p1, p2]: PairView(this->points)) {
-        xoj::util::Point<double> v(p2.x - p1.x, p2.y - p1.y);
-        double ratio = std::clamp(((x - p1.x) * v.x + (y - p1.y) * v.y) / (v.x * v.x + v.y * v.y), 0., 1.);
+        const xoj::util::Point<double> v(p2.x - p1.x, p2.y - p1.y);
+        if (fillOnly) {
+            if (((p1.y <= y) != (p2.y <= y)) && p1.x + v.x * (y - p1.y) / v.y > x) {
+                winding += v.y > 0 ? 1 : -1;
+            }
+            continue;
+        }
+
+        const double lengthSquared = v.x * v.x + v.y * v.y;
+        const double ratio = lengthSquared == 0
+                                     ? 0
+                                     : std::clamp(((x - p1.x) * v.x + (y - p1.y) * v.y) / lengthSquared, 0., 1.);
         /// Projection of (x,y) onto the segment [p1,p2]
         xoj::util::Point<double> projection(p1.x + ratio * v.x, p1.y + ratio * v.y);
         double width = p1.z == Point::NO_PRESSURE ? this->width : p1.z;
         distance = std::clamp(std::hypot(x - projection.x, y - projection.y) - .5 * width, 0., distance);
     }
-    return distance;
+    return winding != 0 ? 0 : distance;
 }
 
 /**
@@ -837,6 +857,7 @@ void Stroke::calcSize() const {
 
     halfThick = points[0].z != Point::NO_PRESSURE ? halfThick / 2.0 : this->width / 2.0;
 
+    halfThick += lineStyle.getRoughness();
     auto minX = minSnapX - halfThick;
     auto minY = minSnapY - halfThick;
     auto maxX = maxSnapX + halfThick;

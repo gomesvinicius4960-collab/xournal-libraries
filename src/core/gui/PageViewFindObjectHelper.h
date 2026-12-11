@@ -78,12 +78,16 @@ public:
 
     ~SelectObject() override = default;
 
-    bool at(double x, double y, bool multiLayer = false) {
+    bool at(double x, double y, bool multiLayer = false, bool selectGroup = true) {
         findAt(x, y, multiLayer);
 
         if (match) {
             Control* ctrl = view->getXournal()->getControl();
-            auto sel = SelectionFactory::createFromElementOnActiveLayer(ctrl, view->getPage(), view, match, matchIndex);
+            auto sel = selectGroup
+                               ? SelectionFactory::createFromElementsOnActiveLayer(
+                                         ctrl, view->getPage(), view, {InsertionPositionRef(match, matchIndex)})
+                               : SelectionFactory::createFromElementOnActiveLayer(
+                                         ctrl, view->getPage(), view, match, matchIndex);
             view->xournal->setSelection(sel.release());
             view->repaintPage();
             return true;
@@ -98,8 +102,8 @@ public:
 
         findAt(x, y, false, false);
         if (match) {
-            auto sel = SelectionFactory::addElementFromActiveLayer(view->getXournal()->getControl(), previousSelection,
-                                                                   match, matchIndex);
+            auto sel = SelectionFactory::addElementsFromActiveLayer(
+                    view->getXournal()->getControl(), previousSelection, {InsertionPositionRef(match, matchIndex)});
             view->getXournal()->setSelection(sel.release());
             view->repaintPage();
 

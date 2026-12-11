@@ -39,6 +39,7 @@ auto Text::cloneText() const -> std::unique_ptr<Text> {
     text->wrapWidth = this->wrapWidth;
     text->align = this->align;
     text->justify = this->justify;
+    text->stickyNote = this->stickyNote;
 
     return text;
 }
@@ -97,6 +98,19 @@ Text::Boxes Text::computeBoxesForLayout(PangoLayout* layout, double wrapWidth) {
     return res;
 }
 
+void Text::setStickyNote(bool enabled) {
+    this->stickyNote = enabled;
+    this->sizeCalculated = false;
+}
+
+auto Text::stickyNoteBounds(const Boxes& boxes) -> Rectangle<double> {
+    constexpr double padding = 8;
+    constexpr double minimumHeight = 60;
+    auto bounds = boxes.effectiveBounds;
+    bounds.unite({0, 0, boxes.theoreticalSize.width, minimumHeight - 2 * padding});
+    return {bounds.x - padding, bounds.y - padding, bounds.width + 2 * padding, bounds.height + 2 * padding};
+}
+
 void Text::calcSize() const {
     auto layout = createPangoLayout();
     pango_layout_set_text(layout.get(), this->text.c_str(), static_cast<int>(this->text.length()));
@@ -106,10 +120,23 @@ void Text::calcSize() const {
     this->effectiveBounds = boxes.effectiveBounds;
 
     const auto& matrix = this->getTransformation();
-    this->boundingBox = matrix * this->effectiveBounds;
-    this->snappedBounds = matrix * xoj::util::Rectangle<double>{{0, 0}, this->naturalSize};
+    if (this->stickyNote) {
+        this->boundingBox = matrix * stickyNoteBounds(boxes);
+        this->snappedBounds = this->boundingBox;
+    } else {
+        this->boundingBox = matrix * this->effectiveBounds;
+        this->snappedBounds = matrix * xoj::util::Rectangle<double>{{0, 0}, this->naturalSize};
+    }
 
     this->sizeCalculated = true;
+}
+
+auto Text::getLocalSelectionBounds() const -> Rectangle<double> {
+    if (!this->stickyNote) {
+        return RectangularElement::getLocalSelectionBounds();
+    }
+    const auto& size = getNaturalSize();
+    return stickyNoteBounds({size, effectiveBounds});
 }
 
 void Text::setInEditing(bool inEditing) { this->inEditing = inEditing; }
@@ -122,6 +149,9 @@ auto Text::createPangoLayout() const -> xoj::util::GObjectSPtr<PangoLayout> {
 
     pango_layout_set_width(layout.get(),
                            this->wrapWidth == NO_WRAP ? -1 : round_cast<int>(this->wrapWidth * PANGO_SCALE));
+    if (this->stickyNote) {
+        pango_layout_set_wrap(layout.get(), PANGO_WRAP_WORD_CHAR);
+    }
 
     pango_layout_set_justify(layout.get(), this->justify);
     pango_layout_set_alignment(layout.get(), this->align.toPango());
@@ -157,7 +187,8 @@ void Text::serialize(ObjectOutputStream& out) const {
 
     out.writeDouble(this->wrapWidth);
     out.writeInt(static_cast<int>(this->align));
-    out.writeInt(this->justify);
+    // Plain text used this integer for justification before sticky notes.
+    out.writeInt((this->justify ? 1 : 0) | (this->stickyNote ? 2 : 0));
 
     out.endObject();
 }
@@ -175,7 +206,9 @@ void Text::readSerialized(ObjectInputStream& in) {
     this->wrapWidth = in.readDouble();
     this->align = static_cast<TextAlignment::Value>(in.readInt());
     this->align.validate();
-    this->justify = in.readInt() != 0;
+    const int flags = in.readInt();
+    this->justify = (flags & 1) != 0;
+    this->stickyNote = (flags & 2) != 0;
 
     in.endObject();
 }

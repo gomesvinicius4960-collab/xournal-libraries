@@ -184,7 +184,7 @@ auto MouseInputHandler::changeTool(InputEvent const& event) -> bool {
 
     if (toolChanged) {
         ToolType toolType = toolHandler->getToolType();
-        if (toolType == TOOL_TEXT) {
+        if (isTextToolType(toolType)) {
             toolHandler->selectTool(toolType);
         }
         toolHandler->fireToolChanged();

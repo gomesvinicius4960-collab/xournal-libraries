@@ -70,6 +70,7 @@ private:
     EditSelection* selection = nullptr;
 
     bool containsText = false;
+    bool containsExcalidraw = false;
     bool containsXournal = false;
     bool containsImage = false;
     bool pastePending = false;

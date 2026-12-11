@@ -47,6 +47,8 @@ public:
     const xoj::util::Size<double>& getNaturalSize() const;
 
 protected:
+    virtual xoj::util::Rectangle<double> getLocalSelectionBounds() const;
+
     /**
      * Matrix applied to the canvas before drawing the element - encodes various transformations
      * It always goes from the element's local coordinates to Page coordinates.

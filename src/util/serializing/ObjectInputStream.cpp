@@ -89,6 +89,16 @@ auto ObjectInputStream::getNextObjectName() -> std::string {
 
 void ObjectInputStream::endObject() { checkType('}'); }
 
+bool ObjectInputStream::atEndOfObject() {
+    const auto position = istream.tellg();
+    char marker = 0;
+    char type = 0;
+    istream >> marker >> type;
+    istream.clear();
+    istream.seekg(position);
+    return marker == '_' && type == '}';
+}
+
 auto ObjectInputStream::readInt() -> int {
     checkType('i');
     return readType<int>();

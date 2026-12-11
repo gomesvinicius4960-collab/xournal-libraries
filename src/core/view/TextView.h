@@ -16,6 +16,7 @@
 
 #include <pango/pangocairo.h>  // for PangoLayout, cairo_t
 
+#include "util/Rectangle.h"
 #include "util/raii/GObjectSPtr.h"
 
 #include "View.h"  // for ElementView
@@ -26,6 +27,7 @@ class xoj::view::TextView: public xoj::view::ElementView {
 public:
     TextView(const Text* t);
     virtual ~TextView();
+    static void drawStickyNoteBackground(cairo_t* cr, const xoj::util::Rectangle<double>& bounds, double opacity);
 
     /**
      * Draws a Text model to a cairo surface

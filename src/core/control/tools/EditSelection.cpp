@@ -1,5 +1,7 @@
 #include "EditSelection.h"
 
+#include <unordered_set>
+
 #include <algorithm>  // for min, max, stable_sort
 #include <cmath>      // for abs, cos, sin, cop...
 #include <cstddef>    // for size_t
@@ -98,6 +100,33 @@ auto createFromElementOnActiveLayer(Control* ctrl, const PageRef& page, XojPageV
                                            Range(e->getSnappedBounds()));
 }
 
+static auto includeObjectGroups(const Layer* layer, const InsertionOrderRef& elements) -> InsertionOrderRef {
+    std::unordered_set<std::string_view> groups;
+    for (const auto& [element, index]: elements) {
+        if (!element->getObjectGroup().empty()) {
+            groups.insert(element->getObjectGroup());
+        }
+    }
+    if (groups.empty()) {
+        return elements;
+    }
+
+    InsertionOrderRef expanded;
+    auto selected = elements.begin();
+    Element::Index index = 0;
+    for (const auto* element: layer->getElementsView()) {
+        const bool match = selected != elements.end() && selected->pos == index;
+        if (match || groups.contains(element->getObjectGroup())) {
+            expanded.emplace_back(element, index);
+        }
+        if (match) {
+            ++selected;
+        }
+        ++index;
+    }
+    return expanded;
+}
+
 auto createFromElementsOnActiveLayer(Control* ctrl, const PageRef& page, XojPageView* view, InsertionOrderRef elts)
         -> std::unique_ptr<EditSelection> {
     xoj_assert(std::is_sorted(elts.begin(), elts.end()));
@@ -106,7 +135,7 @@ auto createFromElementsOnActiveLayer(Control* ctrl, const PageRef& page, XojPage
     auto ownedElts = [&] {
         std::lock_guard lock(*doc);  // lock scope
         layer = page->getSelectedLayer();
-        return layer->removeElementsAt(elts);
+        return layer->removeElementsAt(includeObjectGroups(layer, elts));
     }();
 
     auto [bounds, snappingBounds] = computeBoxes(ownedElts);
@@ -154,13 +183,15 @@ auto addElementFromActiveLayer(Control* ctrl, EditSelection* base, const Element
     return std::make_unique<EditSelection>(ctrl, std::move(elts), page, layer, base->getView(), bounds, snappingBounds);
 }
 
-auto addElementsFromActiveLayer(Control* ctrl, EditSelection* base, const InsertionOrderRef& newElts)
+auto addElementsFromActiveLayer(Control* ctrl, EditSelection* base, const InsertionOrderRef& incoming)
         -> std::unique_ptr<EditSelection> {
-    xoj_assert(std::is_sorted(newElts.begin(), newElts.end()));
+    xoj_assert(std::is_sorted(incoming.begin(), incoming.end()));
     Document* doc = ctrl->getDocument();
     Layer* layer = base->getSourceLayer();
+    InsertionOrderRef newElts;
     auto ownedElts = [&] {  // lock scope
         std::lock_guard lock(*doc);
+        newElts = includeObjectGroups(layer, incoming);
         return layer->removeElementsAt(newElts);
     }();
 
@@ -395,7 +426,9 @@ auto EditSelection::setFill(int alphaPen, int alphaHighligther) -> UndoActionPtr
  * Set the line style of all elements, return an undo action
  * (Or nullptr if nothing done)
  */
-auto EditSelection::setLineStyle(LineStyle style) -> UndoActionPtr { return this->contents->setLineStyle(style); }
+auto EditSelection::setLineStyle(LineStyle style, LineStyleProperty property) -> UndoActionPtr {
+    return this->contents->setLineStyle(std::move(style), property);
+}
 
 /**
  * Set the color of all elements, return an undo action

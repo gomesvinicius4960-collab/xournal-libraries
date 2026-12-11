@@ -158,6 +158,8 @@ endif (ENABLE_PROFILING)
 
 pkg_check_modules(ExternalModules REQUIRED IMPORTED_TARGET ${pkg-module-spec})
 
+pkg_check_modules(JsonGlib QUIET IMPORTED_TARGET json-glib-1.0)
+
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -265,6 +267,7 @@ endif ()
 add_library(external_modules INTERFACE)
 target_link_libraries(external_modules INTERFACE
         PkgConfig::ExternalModules
+        $<$<TARGET_EXISTS:PkgConfig::JsonGlib>:PkgConfig::JsonGlib>
         $<$<TARGET_EXISTS:Lua::lua>:Lua::lua>
         $<$<TARGET_EXISTS:PkgConfig::GtkSourceView>:PkgConfig::GtkSourceView>
         $<$<TARGET_EXISTS:PkgConfig::ExternalAudioModules>:PkgConfig::ExternalAudioModules>
@@ -277,6 +280,7 @@ target_link_libraries(external_modules INTERFACE
         )
 
 target_compile_definitions(external_modules INTERFACE
+        $<$<TARGET_EXISTS:PkgConfig::JsonGlib>:ENABLE_EXCALIDRAW_IMPORT>
         GLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_40
         GDK_VERSION_MIN_REQUIRED=GDK_VERSION_3_18
         )

@@ -63,6 +63,9 @@ public:
     inline void setJustify(bool j) { this->justify = j; }
     inline bool getJustify() const { return justify; }
 
+    void setStickyNote(bool enabled);
+    bool isStickyNote() const { return stickyNote; }
+
     auto cloneText() const -> std::unique_ptr<Text>;
     auto clone() const -> ElementPtr override;
 
@@ -78,9 +81,11 @@ public:
     };
     /// Get the boxes out of a Pango context, ignoring any affine transformation
     static Boxes computeBoxesForLayout(PangoLayout* layout, double wrapWidth);
+    static xoj::util::Rectangle<double> stickyNoteBounds(const Boxes& boxes);
 
 protected:
     void calcSize() const override;
+    xoj::util::Rectangle<double> getLocalSelectionBounds() const override;
 
 public:
     std::vector<XojPdfRectangle> findText(const std::string& search) const;
@@ -102,4 +107,5 @@ private:
     bool justify = false;  ///< Stretch whitespaces to make all complete lines have the same width
 
     bool inEditing = false;
+    bool stickyNote = false;
 };

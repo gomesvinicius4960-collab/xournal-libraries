@@ -33,8 +33,8 @@ auto isSelectToolTypeSingleLayer(ToolType type) -> bool {
 }
 
 auto requiresClearedSelection(ToolType type) -> bool {
-    return type == TOOL_PEN || type == TOOL_HIGHLIGHTER || type == TOOL_ERASER || type == TOOL_TEXT ||
-           type == TOOL_LATEX || type == TOOL_IMAGE || type == TOOL_SELECT_PDF_TEXT_RECT ||
+    return type == TOOL_PEN || type == TOOL_HIGHLIGHTER || type == TOOL_ERASER || isTextToolType(type) ||
+           type == TOOL_LATEX || type == TOOL_BUCKET_FILL || type == TOOL_IMAGE || type == TOOL_SELECT_PDF_TEXT_RECT ||
            type == TOOL_SELECT_PDF_TEXT_RECT || type == TOOL_VERTICAL_SPACE;
 }
 
@@ -111,6 +111,8 @@ static constexpr auto makeToolCaps() {
                                         TOOL_CAP_ELLIPSE | TOOL_CAP_ARROW | TOOL_CAP_DOUBLE_ARROW | TOOL_CAP_SPLINE |
                                         TOOL_CAP_RECOGNIZER | TOOL_CAP_FILL;
     caps[TOOL_TEXT - TOOL_PEN] = TOOL_CAP_COLOR | TOOL_CAP_ALIGN | TOOL_CAP_JUSTIFY;
+    caps[TOOL_STICKY_NOTE - TOOL_PEN] = caps[TOOL_TEXT - TOOL_PEN];
+    caps[TOOL_BUCKET_FILL - TOOL_PEN] = TOOL_CAP_COLOR;
     caps[TOOL_IMAGE - TOOL_PEN] = TOOL_CAP_NONE;
     caps[TOOL_SELECT_RECT - TOOL_PEN] = TOOL_CAP_NONE;
     caps[TOOL_SELECT_REGION - TOOL_PEN] = TOOL_CAP_NONE;

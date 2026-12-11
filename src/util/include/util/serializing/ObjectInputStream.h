@@ -35,6 +35,7 @@ public:
     std::string readObject();
     std::string getNextObjectName();
     void endObject();
+    bool atEndOfObject();
 
     int readInt();
     uint32_t readUInt();

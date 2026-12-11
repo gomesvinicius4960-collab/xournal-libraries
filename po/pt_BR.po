@@ -4924,3 +4924,98 @@ msgstr "Arquivo de nota do Xournal++"
 msgid "Xournal++ page template file"
 msgstr "Arquivo de Página de Molde do Xournal++"
 
+msgid "Draw Diamond"
+msgstr "Desenhar losango"
+
+msgid "Sticky Note"
+msgstr "Nota adesiva"
+
+msgid "Sticky _Note"
+msgstr "_Nota adesiva"
+
+msgid "Bucket Fill"
+msgstr "Balde de preenchimento"
+
+msgid "Excalidraw Libraries"
+msgstr "Bibliotecas do Excalidraw"
+
+msgid "Open Excalidraw Library"
+msgstr "Abrir biblioteca do Excalidraw"
+
+msgid "Excalidraw libraries"
+msgstr "Bibliotecas do Excalidraw"
+
+msgid "Frequently Used"
+msgstr "Mais usados"
+
+msgid "Get Libraries"
+msgstr "Baixar bibliotecas"
+
+msgid "Open Library…"
+msgstr "Abrir biblioteca…"
+
+msgid "Stroke Texture"
+msgstr "Textura do traço"
+
+msgid "Clean"
+msgstr "Limpo"
+
+msgid "Hand Drawn"
+msgstr "À mão livre"
+
+msgid "Rough"
+msgstr "Tremido"
+
+msgid "Customize Texture…"
+msgstr "Personalizar textura…"
+
+msgid "Deviation (pt)"
+msgstr "Desvio (pt)"
+
+msgid "Wave spacing (pt)"
+msgstr "Espaçamento das ondas (pt)"
+
+msgid "Align and Distribute"
+msgstr "Alinhar e distribuir"
+
+msgid "Align Left"
+msgstr "Alinhar à esquerda"
+
+msgid "Align Right"
+msgstr "Alinhar à direita"
+
+msgid "Align Top"
+msgstr "Alinhar ao topo"
+
+msgid "Align Bottom"
+msgstr "Alinhar à base"
+
+msgid "Align Horizontal Centers"
+msgstr "Centralizar horizontalmente"
+
+msgid "Align Vertical Centers"
+msgstr "Centralizar verticalmente"
+
+msgid "Distribute Horizontally"
+msgstr "Distribuir horizontalmente"
+
+msgid "Distribute Vertically"
+msgstr "Distribuir verticalmente"
+
+msgid "Stroke Background"
+msgstr "Fundo do traço"
+
+msgid "Stroke Opacity"
+msgstr "Opacidade do traço"
+
+msgid "Duplicate Selection"
+msgstr "Duplicar seleção"
+
+msgid "Stroke Edges"
+msgstr "Cantos do traço"
+
+msgid "Sharp Corners"
+msgstr "Cantos retos"
+
+msgid "Rounded Corners"
+msgstr "Cantos arredondados"

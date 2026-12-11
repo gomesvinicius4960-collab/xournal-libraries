@@ -1274,6 +1274,15 @@ function app.setFont(font) end
 ---| "layer-goto-top"
 ---| "layer-active"
 ---| "position-highlighting"
+---| "tool-draw-diamond"
+---| "excalidraw-library"
+---| "stroke-roughness"
+---| "arrange-selection-geometry"
+---| "customize-stroke-texture"
+---| "stroke-background"
+---| "stroke-opacity"
+---| "duplicate-selection"
+---| "stroke-edges"
 
 ---@enum
 app.C = {

@@ -14,6 +14,7 @@
 #include <string>  // for string
 #include <vector>  // for vector
 
+#include "model/Point.h"
 #include "model/PageRef.h"  // for PageRef
 
 #include "UndoAction.h"  // for UndoAction
@@ -21,12 +22,16 @@
 class Layer;
 class Control;
 class Element;
+class Document;
+class Stroke;
 
 class MoveUndoAction: public UndoAction {
 public:
     MoveUndoAction(Layer* sourceLayer, const PageRef& sourcePage, std::vector<Element*> selected, double mx, double my,
                    Layer* targetLayer, PageRef targetPage);
     ~MoveUndoAction() override;
+
+    void updateBoundArrows(Document* document);
 
 public:
     bool undo(Control* control) override;
@@ -40,7 +45,14 @@ private:
     void move();
 
 private:
+    struct ArrowChange {
+        Stroke* arrow;
+        std::vector<Point> before;
+        std::vector<Point> after;
+    };
+
     std::vector<Element*> elements;
+    std::vector<ArrowChange> arrowChanges;
     PageRef targetPage;
 
     Layer* sourceLayer = nullptr;

@@ -29,6 +29,7 @@
 #include "control/layer/LayerController.h"          // for LayerControl
 #include "control/settings/Settings.h"              // for Settings
 #include "control/tools/ArrowHandler.h"             // for ArrowHandler
+#include "control/tools/BucketFill.h"
 #include "control/tools/CoordinateSystemHandler.h"  // for CoordinateSystemH...
 #include "control/tools/EditSelection.h"            // for EditSelection
 #include "control/tools/EllipseHandler.h"           // for EllipseHandler
@@ -277,6 +278,10 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
             case DRAWING_TYPE_RECTANGLE:
                 this->inputHandler = std::make_unique<RectangleHandler>(control, getPage());
                 break;
+            case DRAWING_TYPE_DIAMOND:
+                this->inputHandler =
+                        std::make_unique<RectangleHandler>(control, getPage(), RectangleHandler::Shape::Diamond);
+                break;
             case DRAWING_TYPE_ELLIPSE:
                 this->inputHandler = std::make_unique<EllipseHandler>(control, getPage());
                 break;
@@ -399,7 +404,7 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
             if (pos.isShiftDown() && xournal->getSelection()) {
                 select.atAggregate(x, y);
             } else {
-                select.at(x, y);
+                select.at(x, y, false, !pos.isAltDown());
             }
         } else if (h->getToolType() == TOOL_PLAY_OBJECT) {
             PlayObject play(this);
@@ -412,7 +417,9 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
                 }
             }
         }
-    } else if (h->getToolType() == TOOL_TEXT) {
+    } else if (h->getToolType() == TOOL_BUCKET_FILL) {
+        this->bucketFillOrigin.emplace(x, y);
+    } else if (isTextToolType(h->getToolType())) {
         startText(x, y);
     } else if (h->getToolType() == TOOL_LATEX) {
         /* The latex dialog will be opened only at the onButtonReleaseEvent. */
@@ -494,7 +501,7 @@ auto XojPageView::onButtonDoublePressEvent(const PositionInputData& pos) -> bool
                 this->startEditingOnButtonRelease = true;
             }
         }
-    } else if (toolType == TOOL_TEXT) {
+    } else if (isTextToolType(toolType)) {
         this->startText(x, y);
         this->textEditor->selectAtCursor(TextEditor::SelectType::WORD);
     } else if (toolType == TOOL_SELECT_PDF_TEXT_LINEAR || toolType == TOOL_SELECT_PDF_TEXT_RECT) {
@@ -529,7 +536,7 @@ auto XojPageView::onButtonTriplePressEvent(const PositionInputData& pos) -> bool
     ToolHandler* toolHandler = this->xournal->getControl()->getToolHandler();
     ToolType toolType = toolHandler->getToolType();
 
-    if (toolType == TOOL_TEXT) {
+    if (isTextToolType(toolType)) {
         this->startText(x, y);
         this->textEditor->selectAtCursor(TextEditor::SelectType::PARAGRAPH);
     } else if (toolType == TOOL_SELECT_PDF_TEXT_LINEAR || toolType == TOOL_SELECT_PDF_TEXT_RECT) {
@@ -588,6 +595,7 @@ void XojPageView::onSequenceCancelEvent(DeviceId deviceId) {
         return;
     }
     currentSequenceDeviceId.reset();
+    this->bucketFillOrigin.reset();
 
     if (this->inputHandler) {
         this->inputHandler->onSequenceCancelEvent();
@@ -687,6 +695,12 @@ auto XojPageView::onButtonReleaseEvent(const PositionInputData& pos) -> bool {
     currentSequenceDeviceId.reset();
 
     Control* control = xournal->getControl();
+
+    if (const auto origin = std::exchange(this->bucketFillOrigin, std::nullopt);
+        origin && control->getToolHandler()->getToolType() == TOOL_BUCKET_FILL &&
+        origin->distance({pos.x / zoom, pos.y / zoom}) * zoom <= 5) {
+        xoj::tool::fillBoundedRegion(control, page, *origin);
+    }
 
     if (this->inputHandler) {
         double zoom = xournal->getZoom();

@@ -14,6 +14,7 @@
 #include <cstddef>  // for size_t
 #include <memory>   // for unique_ptr, shared_ptr
 #include <mutex>    // for mutex
+#include <optional>
 #include <string>   // for string
 #include <vector>   // for vector
 
@@ -268,6 +269,7 @@ private:
     std::mutex drawingMutex;
 
     bool inEraser = false;
+    std::optional<xoj::util::Point<double>> bucketFillOrigin;
     bool startEditingOnButtonRelease = false;
     bool inLatex = false;
     bool inLatexDoubleClick = false;

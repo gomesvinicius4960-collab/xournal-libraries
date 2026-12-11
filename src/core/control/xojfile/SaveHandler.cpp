@@ -159,8 +159,10 @@ void SaveHandler::visitStrokeExtended(XmlPointNode* stroke, const Stroke* s) {
 
     stroke->setAttrib(xoj::xml_attrs::CAPSTYLE_STR, StrokeCapStyle::NAMES[capStyle]);
 
-    if (s->getLineStyle().hasDashes()) {
-        stroke->setAttrib(xoj::xml_attrs::STYLE_STR, StrokeStyle::formatStyle(s->getLineStyle()));
+    const auto& lineStyle = s->getLineStyle();
+    if (lineStyle.hasDashes() || lineStyle.getRoughness() > 0 || lineStyle.getOpacity() != 1 ||
+        lineStyle.getBackground() || lineStyle.hasRoundedEdges()) {
+        stroke->setAttrib(xoj::xml_attrs::STYLE_STR, StrokeStyle::formatStyle(s->getLineStyle(), true));
     }
 }
 
@@ -194,6 +196,15 @@ void SaveHandler::visitImage(XmlImageNode* image, const Image* i) {
     }
 }
 
+static void writeObjectRelations(XmlNode* node, const Element& element) {
+    if (!element.getObjectGroup().empty()) {
+        node->setAttrib(xoj::xml_attrs::OBJECT_GROUP_STR, element.getObjectGroup());
+    }
+    if (const auto links = element.serializeObjectLinks(); !links.empty()) {
+        node->setAttrib(xoj::xml_attrs::OBJECT_LINKS_STR, links);
+    }
+}
+
 void SaveHandler::visitLayer(XmlNode* page, const Layer* l) {
     auto* layer = new XmlNode(TAG_NAMES[TagType::LAYER]);
     page->addChild(layer);
@@ -206,6 +217,7 @@ void SaveHandler::visitLayer(XmlNode* page, const Layer* l) {
             auto* s = dynamic_cast<const Stroke*>(e);
             auto* stroke = new XmlPointNode(TAG_NAMES[TagType::STROKE]);
             layer->addChild(stroke);
+            writeObjectRelations(stroke, *e);
             visitStroke(stroke, s);
         } else if (e->getType() == ELEMENT_TEXT) {
             const Text* t = dynamic_cast<const Text*>(e);
@@ -215,11 +227,12 @@ void SaveHandler::visitLayer(XmlNode* page, const Layer* l) {
             }
             auto* text = new XmlTextNode(TAG_NAMES[TagType::TEXT], t->getText());
             layer->addChild(text);
+            writeObjectRelations(text, *e);
 
             const XojFont& f = t->getFont();
 
             text->setAttrib(xoj::xml_attrs::FONT_STR, f.getName().c_str());
-            if (isMatrixHomogeneousScaling(*t)) {
+            if (isMatrixHomogeneousScaling(*t) && (!t->isStickyNote() || t->getTransformation().xx == 1.0)) {
                 // Save as file version 4 for backward compatibility
                 text->setAttrib(xoj::xml_attrs::SIZE_STR, t->getTransformation().xx * f.getSize());
                 const auto& origin = t->getTransformation().shift;
@@ -240,6 +253,10 @@ void SaveHandler::visitLayer(XmlNode* page, const Layer* l) {
                 text->setAttrib(xoj::xml_attrs::JUSTIFY_STR, xoj::xml_values::TRUE_STR);
             }
 
+            if (t->isStickyNote()) {
+                text->setAttrib(xoj::xml_attrs::STICKY_NOTE_STR, xoj::xml_values::TRUE_STR);
+            }
+
             writeAudio(text, *t);
         } else if (e->getType() == ELEMENT_IMAGE) {
             auto* i = dynamic_cast<const Image*>(e);
@@ -247,6 +264,7 @@ void SaveHandler::visitLayer(XmlNode* page, const Layer* l) {
             layer->addChild(image);
 
             visitImage(image, i);
+            writeObjectRelations(image, *e);
             if (isMatrixPositiveScaling(*i)) {
                 // Save as file version 4 for backward compatibility
                 Range r(i->getBoundingBox());

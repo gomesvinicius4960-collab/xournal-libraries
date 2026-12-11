@@ -387,6 +387,12 @@ void ToolMenuHandler::initToolItems() {
                                 _("dashed"));
     emplaceCustomItemWithTarget("DASH-/ DOTTED", Cat::TOOLS, Action::TOOL_PEN_LINE_STYLE, "dashdot",
                                 "line-style-dash-dot-with-pen", _("dash-/ dotted"));
+    emplaceCustomItemWithTarget("STROKE_CLEAN", Cat::TOOLS, Action::STROKE_ROUGHNESS, 0.0,
+                                "line-style-plain-with-pen", _("Clean"));
+    emplaceCustomItemWithTarget("STROKE_HAND_DRAWN", Cat::TOOLS, Action::STROKE_ROUGHNESS, 1.0,
+                                "line-style-plain-with-pen", _("Hand Drawn"));
+    emplaceCustomItemWithTarget("STROKE_ROUGH", Cat::TOOLS, Action::STROKE_ROUGHNESS, 2.5,
+                                "line-style-plain-with-pen", _("Rough"));
     emplaceCustomItemWithTarget("DOTTED", Cat::TOOLS, Action::TOOL_PEN_LINE_STYLE, "dot", "line-style-dot-with-pen",
                                 _("dotted"));
 
@@ -395,6 +401,12 @@ void ToolMenuHandler::initToolItems() {
                                 _("Highlighter"));
 
     emplaceCustomItemWithTarget("TEXT", Cat::TOOLS, Action::SELECT_TOOL, TOOL_TEXT, "tool-text", _("Text"));
+    emplaceCustomItem("EXCALIDRAW_LIBRARY", Cat::TOOLS, Action::EXCALIDRAW_LIBRARY, "document-open",
+                      _("Excalidraw Libraries"));
+    emplaceCustomItemWithTarget("STICKY_NOTE", Cat::TOOLS, Action::SELECT_TOOL, TOOL_STICKY_NOTE, "tool-sticky-note",
+                                _("Sticky Note"));
+    emplaceCustomItemWithTarget("BUCKET_FILL", Cat::TOOLS, Action::SELECT_TOOL, TOOL_BUCKET_FILL, "tool-bucket-fill",
+                                _("Bucket Fill"));
     emplaceCustomItemWithTarget("LINK", Cat::TOOLS, Action::SELECT_TOOL, TOOL_LINK, "tool-link", _("Add/Edit Link"));
     emplaceCustomItemWithTarget("MATH_TEX", Cat::TOOLS, Action::SELECT_TOOL, TOOL_LATEX, "tool-math-tex",
                                 _("Add/Edit TeX"));
@@ -415,6 +427,7 @@ void ToolMenuHandler::initToolItems() {
     emplaceCustomItemTgl("SHAPE_RECOGNIZER", Cat::TOOLS, Action::TOOL_DRAW_SHAPE_RECOGNIZER, "shape-recognizer",
                          _("Shape Recognizer"));
     emplaceCustomItemTgl("DRAW_RECTANGLE", Cat::TOOLS, Action::TOOL_DRAW_RECTANGLE, "draw-rect", _("Draw Rectangle"));
+    emplaceCustomItemTgl("DRAW_DIAMOND", Cat::TOOLS, Action::TOOL_DRAW_DIAMOND, "draw-diamond", _("Draw Diamond"));
     emplaceCustomItemTgl("DRAW_ELLIPSE", Cat::TOOLS, Action::TOOL_DRAW_ELLIPSE, "draw-ellipse", _("Draw Ellipse"));
     emplaceCustomItemTgl("DRAW_ARROW", Cat::TOOLS, Action::TOOL_DRAW_ARROW, "draw-arrow", _("Draw Arrow"));
     emplaceCustomItemTgl("DRAW_DOUBLE_ARROW", Cat::TOOLS, Action::TOOL_DRAW_DOUBLE_ARROW, "draw-double-arrow",

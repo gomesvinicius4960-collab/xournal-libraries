@@ -300,10 +300,22 @@ auto gtk_selection_data_targets_include_xournal(GtkSelectionData* selection_data
 void ClipboardHandler::receivedClipboardContents(GtkClipboard* clipboard, GtkSelectionData* selectionData,
                                                  ClipboardHandler* handler) {
     handler->containsText = gtk_selection_data_targets_include_text(selectionData);
+#ifdef ENABLE_EXCALIDRAW_IMPORT
+    GdkAtom* targets = nullptr;
+    gint count = 0;
+    handler->containsExcalidraw = false;
+    if (gtk_selection_data_get_targets(selectionData, &targets, &count)) {
+        const auto format = gdk_atom_intern_static_string("application/vnd.excalidraw.clipboard+json");
+        for (gint i = 0; i < count; ++i) {
+            handler->containsExcalidraw |= targets[i] == format;
+        }
+        g_free(targets);
+    }
+#endif
     handler->containsXournal = gtk_selection_data_targets_include_xournal(selectionData);
     handler->containsImage = gtk_selection_data_targets_include_image(selectionData, false);
 
-    handler->listener->clipboardPasteEnabled(handler->containsText || handler->containsXournal ||
+    handler->listener->clipboardPasteEnabled(handler->containsText || handler->containsXournal || handler->containsExcalidraw ||
                                              handler->containsImage);
 
     if (handler->pastePending) {
@@ -313,10 +325,28 @@ void ClipboardHandler::receivedClipboardContents(GtkClipboard* clipboard, GtkSel
 }
 
 void ClipboardHandler::dispatchPaste() {
-    // Priority: xournal native format > text > image
+    // Priority: Xournal native format, Excalidraw objects, text, image.
     if (this->containsXournal) {
         gtk_clipboard_request_contents(this->clipboard, atomXournal,
                                        reinterpret_cast<GtkClipboardReceivedFunc>(pasteClipboardContents), this);
+    } else if (this->containsExcalidraw) {
+        const auto format = gdk_atom_intern_static_string("application/vnd.excalidraw.clipboard+json");
+        gtk_clipboard_request_contents(
+                this->clipboard, format,
+                +[](GtkClipboard* clipboard, GtkSelectionData* selection, gpointer userdata) {
+                    auto* handler = static_cast<ClipboardHandler*>(userdata);
+                    const auto length = gtk_selection_data_get_length(selection);
+                    const auto* data = gtk_selection_data_get_data(selection);
+                    if (length > 0 && data) {
+                        handler->listener->clipboardPasteText(
+                                std::string(reinterpret_cast<const char*>(data), static_cast<size_t>(length)));
+                    } else if (handler->containsText) {
+                        gtk_clipboard_request_text(clipboard,
+                                                   reinterpret_cast<GtkClipboardTextReceivedFunc>(pasteClipboardText),
+                                                   handler);
+                    }
+                },
+                this);
     } else if (this->containsText) {
         gtk_clipboard_request_text(this->clipboard, reinterpret_cast<GtkClipboardTextReceivedFunc>(pasteClipboardText),
                                    this);

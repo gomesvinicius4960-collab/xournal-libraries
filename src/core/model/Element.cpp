@@ -1,5 +1,8 @@
 #include "Element.h"
 
+#include <iomanip>
+#include <sstream>
+
 #include <algorithm>  // for max, min
 #include <cmath>      // for ceil, floor, NAN
 #include <cstdint>    // for uint32_t
@@ -45,10 +48,40 @@ auto Element::hasBoundingBoxContaining(double x, double y) const -> bool {
     return Range(this->getBoundingBox()).contains(x, y);
 }
 
+std::string Element::serializeObjectLinks() const {
+    if (links.id.empty() && links.start.empty() && links.end.empty()) {
+        return {};
+    }
+    std::ostringstream stream;
+    stream << std::quoted(links.id) << ' ' << std::quoted(links.start) << ' ' << std::quoted(links.end)
+           << ' ' << links.startPoints << ' ' << links.endPoints;
+    return stream.str();
+}
+
+void Element::readObjectLinks(const std::string& data) {
+    std::istringstream stream(data);
+    ObjectLinks value;
+    if (stream >> std::quoted(value.id) >> std::quoted(value.start) >> std::quoted(value.end) >>
+        value.startPoints >> value.endPoints) {
+        value.startPoints = std::clamp<size_t>(value.startPoints, 1, 5);
+        value.endPoints = std::clamp<size_t>(value.endPoints, 1, 5);
+        links = std::move(value);
+    } else {
+        links = {};
+    }
+}
+
 void Element::serialize(ObjectOutputStream& out) const {
     out.writeObject("Element");
 
     out.writeUInt(uint32_t(this->color));
+    const auto objectLinks = serializeObjectLinks();
+    if (!objectGroup.empty() || !objectLinks.empty()) {
+        out.writeString(objectGroup);
+        if (!objectLinks.empty()) {
+            out.writeString(objectLinks);
+        }
+    }
 
     out.endObject();
 }
@@ -57,6 +90,8 @@ void Element::readSerialized(ObjectInputStream& in) {
     in.readObject("Element");
 
     this->color = Color(in.readUInt());
+    objectGroup = in.atEndOfObject() ? std::string{} : in.readString();
+    readObjectLinks(in.atEndOfObject() ? std::string{} : in.readString());
 
     in.endObject();
 }

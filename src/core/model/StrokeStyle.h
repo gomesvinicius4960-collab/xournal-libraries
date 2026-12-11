@@ -26,5 +26,5 @@ LineStyle parseStyle(const std::string& style);
  * @param style to be serialized
  * @return string containing serialized version of LineStyle
  */
-std::string formatStyle(const LineStyle& style);
+std::string formatStyle(const LineStyle& style, bool includeAppearance = false);
 }  // namespace StrokeStyle

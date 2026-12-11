@@ -32,6 +32,7 @@ static auto makeEntries(IconNameHelper& icons, const ActionDatabase& db)
     auto res = std::make_shared<EnumIndexedArray<Entry, Type>>();
     auto& entries = *res;
     entries[Type::RECTANGLE] = Entry(_("Draw Rectangle"), icons.iconName("draw-rect"), db, Action::TOOL_DRAW_RECTANGLE);
+    entries[Type::DIAMOND] = Entry(_("Draw Diamond"), icons.iconName("draw-diamond"), db, Action::TOOL_DRAW_DIAMOND);
     entries[Type::ELLIPSE] = Entry(_("Draw Ellipse"), icons.iconName("draw-ellipse"), db, Action::TOOL_DRAW_ELLIPSE);
     entries[Type::ARROW] = Entry(_("Draw Arrow"), icons.iconName("draw-arrow"), db, Action::TOOL_DRAW_ARROW);
     entries[Type::DOUBLE_ARROW] =
@@ -128,6 +129,8 @@ auto DrawingTypeComboToolButton::createItem(bool horizontal) -> xoj::util::Widge
     /// change the prominent icon when selecting an entry (by any means)
     g_signal_connect((*entries)[Type::RECTANGLE].gAction.get(), "notify::state",
                      xoj::util::wrap_for_g_callback_v<Data::setProminentIconCallback<Type::RECTANGLE>>, data.get());
+    g_signal_connect((*entries)[Type::DIAMOND].gAction.get(), "notify::state",
+                     xoj::util::wrap_for_g_callback_v<Data::setProminentIconCallback<Type::DIAMOND>>, data.get());
     g_signal_connect((*entries)[Type::ELLIPSE].gAction.get(), "notify::state",
                      xoj::util::wrap_for_g_callback_v<Data::setProminentIconCallback<Type::ELLIPSE>>, data.get());
     g_signal_connect((*entries)[Type::ARROW].gAction.get(), "notify::state",
@@ -151,6 +154,7 @@ auto DrawingTypeComboToolButton::createItem(bool horizontal) -> xoj::util::Widge
             +[](gpointer d, GObject*) {
                 Data* data = static_cast<Data*>(d);
                 g_signal_handlers_disconnect_by_data((*data->entries)[Type::RECTANGLE].gAction.get(), d);
+                g_signal_handlers_disconnect_by_data((*data->entries)[Type::DIAMOND].gAction.get(), d);
                 g_signal_handlers_disconnect_by_data((*data->entries)[Type::ELLIPSE].gAction.get(), d);
                 g_signal_handlers_disconnect_by_data((*data->entries)[Type::ARROW].gAction.get(), d);
                 g_signal_handlers_disconnect_by_data((*data->entries)[Type::DOUBLE_ARROW].gAction.get(), d);

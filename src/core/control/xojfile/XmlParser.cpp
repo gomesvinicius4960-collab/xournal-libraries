@@ -353,6 +353,14 @@ void XmlParser::parseTimestampTag(const XmlParserHelper::AttributeMap& attribute
     this->tempTimestamp = XmlParserHelper::getAttribMandatory<size_t>(xoj::xml_attrs::TIMESTAMP_STR, attributeMap);
 }
 
+static void readObjectRelations(DocumentBuilderInterface& builder, const XmlParserHelper::AttributeMap& attributes) {
+    const auto group = XmlParserHelper::getAttrib<std::string_view>(xoj::xml_attrs::OBJECT_GROUP_STR, attributes);
+    const auto links = XmlParserHelper::getAttrib<std::string_view>(xoj::xml_attrs::OBJECT_LINKS_STR, attributes);
+    if (group || links) {
+        builder.setObjectRelations(std::string(group.value_or("")), std::string(links.value_or("")));
+    }
+}
+
 void XmlParser::parseStrokeTag(const XmlParserHelper::AttributeMap& attributeMap) {
     // tool
     const auto tool =
@@ -406,6 +414,7 @@ void XmlParser::parseStrokeTag(const XmlParserHelper::AttributeMap& attributeMap
     // forward data to builder
     this->builder.addStroke(tool, color, width, fill, capStyle, lineStyle, std::move(this->tempFilename),
                             this->tempTimestamp);
+    readObjectRelations(this->builder, attributeMap);
 
     // Reset timestamp, filename was already moved from
     this->tempTimestamp = 0;
@@ -457,6 +466,8 @@ void XmlParser::parseTextTag(const XmlParserHelper::AttributeMap& attributeMap) 
     const auto align = XmlParserHelper::getAttrib<TextAlignment>(xoj::xml_attrs::ALIGN_STR, attributeMap);
     const bool justify =
             XmlParserHelper::getAttribMandatory<bool>(xoj::xml_attrs::JUSTIFY_STR, attributeMap, false, false);
+    const bool stickyNote =
+            XmlParserHelper::getAttrib<bool>(xoj::xml_attrs::STICKY_NOTE_STR, attributeMap).value_or(false);
 
     // audio filename and timestamp
     const auto optFilename = XmlParserHelper::getAttrib<fs::path>(xoj::xml_attrs::AUDIO_FILENAME_STR, attributeMap);
@@ -478,8 +489,9 @@ void XmlParser::parseTextTag(const XmlParserHelper::AttributeMap& attributeMap) 
         matrix = xoj::util::Matrix::TRANSLATION(x, y);
     }
 
-    this->builder.addText(std::string{font}, size, matrix.value(), color, wrap, align, justify, std::move(tempFilename),
-                          tempTimestamp);
+    this->builder.addText(std::string{font}, size, matrix.value(), color, wrap, align, justify, stickyNote,
+                          std::move(tempFilename), tempTimestamp);
+    readObjectRelations(this->builder, attributeMap);
 
     this->tempTimestamp = 0;
 }
@@ -490,6 +502,7 @@ void XmlParser::parseImageTag(const XmlParserHelper::AttributeMap& attributeMap)
     if (const auto matrix = getMatrix(attributeMap); matrix) {
         // File format version >= 5. Single attribute with the transformation matrix
         this->builder.addImage(matrix.value());
+        readObjectRelations(this->builder, attributeMap);
         return;
     }
 
@@ -502,6 +515,7 @@ void XmlParser::parseImageTag(const XmlParserHelper::AttributeMap& attributeMap)
     auto size = getNaturalSize(attributeMap);
 
     this->builder.addImageLegacy(left, top, right, bottom, size);
+    readObjectRelations(this->builder, attributeMap);
 }
 
 void XmlParser::parseImageText(std::string_view text) {

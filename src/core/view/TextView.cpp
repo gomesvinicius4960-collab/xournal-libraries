@@ -27,6 +27,14 @@ auto TextView::initPango(cairo_t* cr, const Text* t) -> xoj::util::GObjectSPtr<P
     return layout;
 }
 
+void TextView::drawStickyNoteBackground(cairo_t* cr, const xoj::util::Rectangle<double>& bounds, double opacity) {
+    xoj::util::CairoSaveGuard guard(cr);
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+    cairo_set_source_rgba(cr, 1.0, 0.94, 0.69, opacity);
+    cairo_rectangle(cr, bounds.x, bounds.y, bounds.width, bounds.height);
+    cairo_fill(cr);
+}
+
 void TextView::draw(const Context& ctx) const {
     if (text->isInEditing()) {
         // The drawing is handled by gui/TextEditor
@@ -49,6 +57,12 @@ void TextView::draw(const Context& ctx) const {
     auto layout = initPango(ctx.cr, text);
     const std::string& content = text->getText();
     pango_layout_set_text(layout.get(), content.c_str(), static_cast<int>(content.length()));
+
+    if (text->isStickyNote()) {
+        const auto boxes = Text::computeBoxesForLayout(layout.get(), text->getWrap());
+        const double opacity = ctx.fadeOutNonAudio && text->getAudioFilename().empty() ? OPACITY_NO_AUDIO : 1.0;
+        drawStickyNoteBackground(ctx.cr, Text::stickyNoteBounds(boxes), opacity);
+    }
 
     pango_cairo_show_layout(ctx.cr, layout.get());
 }

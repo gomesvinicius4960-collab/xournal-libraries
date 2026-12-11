@@ -727,8 +727,9 @@ void TextEditor::mouseMoved(double x, double y) {
 void TextEditor::mouseReleased() { this->mouseDown = false; }
 
 bool TextEditor::isEventInEditor(double x, double y) const {
-    return this->boxes.effectiveBounds.contains(this->textElement->getTransformation().inverse() *
-                                                xoj::util::Point<double>(x, y));
+    const auto bounds = this->textElement->isStickyNote() ? Text::stickyNoteBounds(this->boxes)
+                                                         : this->boxes.effectiveBounds;
+    return bounds.contains(this->textElement->getTransformation().inverse() * xoj::util::Point<double>(x, y));
 }
 
 void TextEditor::jumpALine(GtkTextIter* textIter, int count) {
@@ -1095,6 +1096,9 @@ void TextEditor::updateBoxes() {
     this->boxes = Text::computeBoxesForLayout(getUpToDateLayout(), this->currentWrapWidth);
     auto edBounds = boxes.effectiveBounds;
     edBounds.width = std::max(edBounds.width, boxes.theoreticalSize.width);
+    if (this->textElement->isStickyNote()) {
+        edBounds = Text::stickyNoteBounds(this->boxes);
+    }
     this->previousBoundingBox = Range(this->textElement->getTransformation() * edBounds);
 }
 
@@ -1247,6 +1251,10 @@ void TextEditor::initializeEditionAt(double x, double y) {
                 xoj::util::Matrix::TRANSLATION(x, y - this->textElement->getBoundingBox().height / 2));
         this->textElement->setAlignment(h->getTextAlignment());
         this->textElement->setJustify(h->getTextJustify());
+        if (h->getToolType() == TOOL_STICKY_NOTE) {
+            this->textElement->setStickyNote(true);
+            this->textElement->setWrap(120);
+        }
 
 #ifdef ENABLE_AUDIO
         if (auto audioController = control->getAudioController(); audioController && audioController->isRecording()) {

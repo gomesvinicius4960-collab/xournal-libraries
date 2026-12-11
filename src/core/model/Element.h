@@ -13,6 +13,7 @@
 
 #include <cstddef>  // for ptrdiff_t
 #include <memory>   // for unique_ptr
+#include <string>
 #include <vector>   // for vector
 
 #include <gdk/gdk.h>  // for GdkRectangle
@@ -67,6 +68,22 @@ public:
     void setColor(Color color);
     Color getColor() const;
 
+    struct ObjectLinks {
+        std::string id;
+        std::string start;
+        std::string end;
+        size_t startPoints = 1;
+        size_t endPoints = 1;
+    };
+
+    const ObjectLinks& getObjectLinks() const { return links; }
+    void setObjectLinks(ObjectLinks value) { links = std::move(value); }
+    std::string serializeObjectLinks() const;
+    void readObjectLinks(const std::string& data);
+
+    const std::string& getObjectGroup() const { return objectGroup; }
+    void setObjectGroup(std::string group) { objectGroup = std::move(group); }
+
     const xoj::util::Rectangle<double>& getSnappedBounds() const;
 
     const xoj::util::Rectangle<double>& getBoundingBox() const;
@@ -106,6 +123,8 @@ private:
 
     /// The color in RGB format
     Color color{0U};
+    std::string objectGroup;
+    ObjectLinks links;
 };
 
 namespace xoj {

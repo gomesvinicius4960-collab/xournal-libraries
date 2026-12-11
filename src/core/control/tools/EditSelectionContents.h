@@ -35,6 +35,7 @@ class Layer;
 class XojPageView;
 class DeleteUndoAction;
 class LineStyle;
+enum class LineStyleProperty;
 class ObjectInputStream;
 class ObjectOutputStream;
 class XojFont;
@@ -50,7 +51,7 @@ public:
      * Sets the line style for all strokes, returns an undo action
      * (or nullptr if nothing is done)
      */
-    UndoActionPtr setLineStyle(LineStyle style);
+    UndoActionPtr setLineStyle(LineStyle style, LineStyleProperty property);
 
     /**
      * Sets the tool size for pen or eraser, returns an undo action

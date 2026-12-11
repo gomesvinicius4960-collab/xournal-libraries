@@ -1,5 +1,8 @@
 #include "Control.h"
 
+#include "undo/GroupUndoAction.h"
+#include "undo/MoveUndoAction.h"
+
 #include <algorithm>  // for max
 #include <cstdlib>    // for size_t
 #include <exception>  // for exce...
@@ -10,9 +13,11 @@
 #include <regex>       // for regex
 #include <string>      // for string
 #include <utility>     // for move
+#include <unordered_map>
 
 #include "control/AudioController.h"                             // for Audi...
 #include "control/ClipboardHandler.h"                            // for Clip...
+#include "control/ExcalidrawImport.h"
 #include "control/CompassController.h"                           // for Comp...
 #include "control/NavigationHistory.h"                           // for Navi...
 #include "control/RecentManager.h"                               // for Rece...
@@ -1166,7 +1171,7 @@ void Control::undoRedoPageChanged(PageRef page) {
 void Control::selectTool(ToolType type) {
     // keep text-selection when switching from text to seletion tool
     auto oldTool = getToolHandler()->getActiveTool();
-    if (oldTool && win && isSelectToolType(type) && oldTool->getToolType() == ToolType::TOOL_TEXT &&
+    if (oldTool && win && isSelectToolType(type) && isTextToolType(oldTool->getToolType()) &&
         this->win->getXournal()->getTextEditor() && !(this->win->getXournal()->getTextEditor()->bufferEmpty())) {
         auto xournal = this->win->getXournal();
         Text* textobj = xournal->getTextEditor()->getTextElement();
@@ -1201,6 +1206,7 @@ void Control::toolChanged() {
 
     this->actionDB->enableAction(Action::TOOL_DRAW_LINE, toolHandler->hasCapability(TOOL_CAP_RULER));
     this->actionDB->enableAction(Action::TOOL_DRAW_RECTANGLE, toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
+    this->actionDB->enableAction(Action::TOOL_DRAW_DIAMOND, toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
     this->actionDB->enableAction(Action::TOOL_DRAW_ELLIPSE, toolHandler->hasCapability(TOOL_CAP_ELLIPSE));
     this->actionDB->enableAction(Action::TOOL_DRAW_ARROW, toolHandler->hasCapability(TOOL_CAP_ARROW));
     this->actionDB->enableAction(Action::TOOL_DRAW_DOUBLE_ARROW, toolHandler->hasCapability(TOOL_CAP_DOUBLE_ARROW));
@@ -1211,6 +1217,7 @@ void Control::toolChanged() {
     DrawingType dt = toolHandler->getDrawingType();
     this->actionDB->setActionState(Action::TOOL_DRAW_LINE, dt == DRAWING_TYPE_LINE);
     this->actionDB->setActionState(Action::TOOL_DRAW_RECTANGLE, dt == DRAWING_TYPE_RECTANGLE);
+    this->actionDB->setActionState(Action::TOOL_DRAW_DIAMOND, dt == DRAWING_TYPE_DIAMOND);
     this->actionDB->setActionState(Action::TOOL_DRAW_ELLIPSE, dt == DRAWING_TYPE_ELLIPSE);
     this->actionDB->setActionState(Action::TOOL_DRAW_ARROW, dt == DRAWING_TYPE_ARROW);
     this->actionDB->setActionState(Action::TOOL_DRAW_DOUBLE_ARROW, dt == DRAWING_TYPE_DOUBLE_ARROW);
@@ -1254,7 +1261,7 @@ void Control::toolChanged() {
 
     getCursor()->updateCursor();
 
-    if (type != TOOL_TEXT) {
+    if (!isTextToolType(type)) {
         if (win) {
             win->getXournal()->endTextAllPages();
         }
@@ -1366,7 +1373,7 @@ void Control::changeColorOfSelection() {
         TextEditor* edit = getTextEditor();
 
 
-        if (this->toolHandler->getToolType() == TOOL_TEXT && edit != nullptr) {
+        if (isTextToolType(this->toolHandler->getToolType()) && edit != nullptr) {
             // Todo move into selection
             edit->setColor(toolHandler->getColor());
         }
@@ -2384,6 +2391,13 @@ void Control::clipboardCutCopyEnabled(bool enabled) {
 void Control::clipboardPasteEnabled(bool enabled) { this->actionDB->enableAction(Action::PASTE, enabled); }
 
 void Control::clipboardPasteText(string text) {
+    if (auto drawing = xoj::excalidraw::parseDrawing(text)) {
+        clipboardPasteObjects(std::move(drawing->objects));
+        if (drawing->skipped) {
+            XojMsgBox::showErrorToUser(getGtkWindow(), _("Some Excalidraw elements could not be imported."));
+        }
+        return;
+    }
     auto t = std::make_unique<Text>();
     t->setText(std::move(text));
     t->setFont(settings->getFont());
@@ -2471,6 +2485,69 @@ void Control::clipboardPaste(ElementPtr e) {
     win->getXournal()->setSelection(sel.release());
 }
 
+static void remapObjectRelations(Element& element, std::unordered_map<std::string, std::string>& identities) {
+    auto remap = [&](const std::string& key, const char* domain) -> std::string {
+        if (key.empty()) {
+            return {};
+        }
+        auto [entry, inserted] = identities.try_emplace(domain + key);
+        if (inserted) {
+            std::unique_ptr<gchar, decltype(&g_free)> id(g_uuid_string_random(), &g_free);
+            entry->second = id.get();
+        }
+        return entry->second;
+    };
+
+    element.setObjectGroup(remap(element.getObjectGroup(), "group:"));
+    auto links = element.getObjectLinks();
+    links.id = remap(links.id, "object:");
+    links.start = remap(links.start, "object:");
+    links.end = remap(links.end, "object:");
+    element.setObjectLinks(std::move(links));
+}
+
+void Control::clipboardPasteObjects(std::vector<ElementPtr> objects) {
+    const auto pageNr = getCurrentPageNo();
+    if (objects.empty() || !win || pageNr == npos) {
+        return;
+    }
+    auto* journal = win->getXournal();
+    auto* view = journal->getViewFor(pageNr);
+    if (!view) {
+        return;
+    }
+
+    clearSelectionEndText();
+    const auto page = view->getPage();
+    auto* layer = page->getSelectedLayer();
+    Range bounds;
+    for (const auto& element: objects) {
+        bounds = bounds.unite(Range(element->getBoundingBox()));
+    }
+
+    double x = 0;
+    double y = 0;
+    journal->getPasteTarget(x, y);
+    const double dx = std::max(0.0, x - bounds.getWidth() / 2) - bounds.minX;
+    const double dy = std::max(0.0, y - bounds.getHeight() / 2) - bounds.minY;
+
+    auto undo = std::make_unique<AddUndoAction>(page, false);
+    InsertionOrder order;
+    order.reserve(objects.size());
+    const auto offset = static_cast<Element::Index>(layer->getElementsView().size());
+    std::unordered_map<std::string, std::string> groups;
+    for (auto& element: objects) {
+        remapObjectRelations(*element, groups);
+        element->move(dx, dy);
+        const auto index = offset + static_cast<Element::Index>(order.size());
+        undo->addElement(layer, element.get(), index);
+        order.emplace_back(std::move(element), index);
+    }
+    undoRedo->addUndoAction(std::move(undo));
+    auto [selection, range] = SelectionFactory::createFromFloatingElements(this, page, layer, view, std::move(order));
+    journal->setSelection(selection.release());
+}
+
 void Control::registerPluginToolButtons(ToolMenuHandler* toolMenuHandler) {
     pluginController->registerToolButtons(toolMenuHandler);
 }
@@ -2510,6 +2587,7 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
         auto pasteAddUndoAction = std::make_unique<AddUndoAction>(page, false);
         // this will undo a group of elements that are inserted
 
+        std::unordered_map<std::string, std::string> groups;
         for (int i = 0; i < count; i++) {
             std::string name = in.getNextObjectName();
             element.reset();
@@ -2529,6 +2607,7 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
             }
 
             element->readSerialized(in);
+            remapObjectRelations(*element, groups);
 
             pasteAddUndoAction->addElement(layer, element.get(), layer->indexOf(element.get()));
             // Todo: unique_ptr
@@ -2556,6 +2635,101 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
     } catch (const std::exception& e) {
         g_warning("could not paste, Exception occurred: %s", e.what());
         Stacktrace::printStacktrace();
+    }
+}
+
+void Control::arrangeSelectionGeometry(std::string_view operation) {
+    if (!win) {
+        return;
+    }
+    const bool horizontal = operation == "left" || operation == "center" || operation == "right" ||
+                            operation == "distribute-horizontal";
+    const bool vertical = operation == "top" || operation == "middle" || operation == "bottom" ||
+                          operation == "distribute-vertical";
+    if (!horizontal && !vertical) {
+        return;
+    }
+    const bool distribute = operation.starts_with("distribute-");
+    auto* journal = win->getXournal();
+    auto* selection = journal->getSelection();
+    if (!selection || selection->getElementsView().size() < (distribute ? 3 : 2)) {
+        return;
+    }
+
+    auto* view = selection->getView();
+    const auto page = view->getPage();
+    auto* layer = page->getSelectedLayer();
+    std::vector<const Element*> selected;
+    for (const auto* element: selection->getElementsView()) {
+        selected.push_back(element);
+    }
+    journal->clearSelection();
+    std::vector<Element*> elements;
+    for (const auto& element: layer->getElements()) {
+        if (std::find(selected.begin(), selected.end(), element.get()) != selected.end()) {
+            elements.push_back(element.get());
+        }
+    }
+    if (elements.size() < (distribute ? 3 : 2)) {
+        return;
+    }
+
+    auto coordinate = [&](const Element* element) {
+        const auto& box = element->getBoundingBox();
+        return horizontal ? box.x : box.y;
+    };
+    auto extent = [&](const Element* element) {
+        const auto& box = element->getBoundingBox();
+        return horizontal ? box.width : box.height;
+    };
+    std::stable_sort(elements.begin(), elements.end(), [&](const Element* a, const Element* b) {
+        return coordinate(a) < coordinate(b);
+    });
+    const double origin = coordinate(elements.front());
+    double end = origin;
+    double extentSum = 0;
+    for (const auto* element: elements) {
+        end = std::max(end, coordinate(element) + extent(element));
+        extentSum += extent(element);
+    }
+
+    const auto slots = static_cast<double>(elements.size() - 1);
+    const double gap = (end - origin - extentSum) / slots;
+    const double fraction = (operation == "center" || operation == "middle") ? .5 :
+                            (operation == "right" || operation == "bottom") ? 1.0 : 0.0;
+    auto undo = std::make_unique<GroupUndoAction>();
+    bool moved = false;
+    double position = origin;
+    InsertionOrderRef order;
+    {
+        std::lock_guard lock(*this->doc);
+        for (auto* element: elements) {
+            auto index = layer->indexOf(element);
+            if (index == Element::InvalidIndex) {
+                continue;
+            }
+            const double target = distribute ? position : origin + fraction * (end - origin - extent(element));
+            const double delta = target - coordinate(element);
+            const double dx = horizontal ? delta : 0;
+            const double dy = horizontal ? 0 : delta;
+            if (std::abs(delta) > 1e-7) {
+                element->move(dx, dy);
+                undo->addAction(std::make_unique<MoveUndoAction>(layer, page, std::vector<Element*>{element},
+                                                                dx, dy, layer, page));
+                moved = true;
+            }
+            position += extent(element) + gap;
+            order.emplace_back(element, index);
+        }
+    }
+    if (moved) {
+        undoRedo->addUndoAction(std::move(undo));
+        page->firePageChanged();
+    }
+    std::sort(order.begin(), order.end());
+    if (!order.empty()) {
+        auto next = SelectionFactory::createFromElementsOnActiveLayer(this, page, view, order);
+        journal->setSelection(next.release());
     }
 }
 
@@ -2623,11 +2797,117 @@ void Control::setLineStyle(const string& style) {
     LineStyle stl = StrokeStyle::parseStyle(style);
 
     if (this->win && this->win->getXournal()->getSelection()) {
-        undoRedo->addUndoAction(this->win->getXournal()->getSelection()->setLineStyle(stl));
+        undoRedo->addUndoAction(this->win->getXournal()->getSelection()->setLineStyle(stl, LineStyleProperty::Dashes));
     } else if (this->toolHandler->getActiveTool()->getToolType() != TOOL_PEN) {
         this->selectTool(TOOL_PEN);
     }
-    this->toolHandler->setLineStyle(stl);
+    auto current = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    current.setDashes(std::vector<double>(stl.getDashes()));
+    this->toolHandler->setLineStyle(current);
+}
+
+void Control::setStrokeRoughness(double roughness, double spacing) {
+    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    style.setRoughness(roughness, spacing);
+    if (win) {
+        if (auto* selection = win->getXournal()->getSelection()) {
+            undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Texture));
+        } else if (toolHandler->getToolType() != TOOL_PEN) {
+            selectTool(TOOL_PEN);
+        }
+    }
+    toolHandler->setLineStyle(style);
+}
+
+void Control::customizeStrokeTexture() {
+    const auto& style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    auto* dialog = gtk_dialog_new_with_buttons(_("Stroke Texture"), getGtkWindow(), GTK_DIALOG_MODAL,
+                                               _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
+                                               nullptr);
+    auto* grid = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
+    gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
+    auto* amplitude = gtk_spin_button_new_with_range(0, 4, .1);
+    auto* spacing = gtk_spin_button_new_with_range(4, 50, 1);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(amplitude), style.getRoughness());
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(spacing), style.getRoughnessSpacing());
+    gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Deviation (pt)")), 0, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), amplitude, 1, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Wave spacing (pt)")), 0, 1, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), spacing, 1, 1, 1, 1);
+    gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
+    gtk_widget_show_all(grid);
+    const int response = gtk_dialog_run(GTK_DIALOG(dialog));
+    const double value = gtk_spin_button_get_value(GTK_SPIN_BUTTON(amplitude));
+    const double wavelength = gtk_spin_button_get_value(GTK_SPIN_BUTTON(spacing));
+    gtk_widget_destroy(dialog);
+    if (response == GTK_RESPONSE_ACCEPT) {
+        setStrokeRoughness(value, wavelength);
+    }
+}
+
+void Control::chooseStrokeBackground() {
+    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    auto* widget = gtk_color_chooser_dialog_new(_("Stroke Background"), getGtkWindow());
+    auto* chooser = GTK_COLOR_CHOOSER(widget);
+    gtk_color_chooser_set_use_alpha(chooser, true);
+    auto rgba = Util::argb_to_GdkRGBA(style.getBackground().value_or(Color{}));
+    gtk_color_chooser_set_rgba(chooser, &rgba);
+    const int response = gtk_dialog_run(GTK_DIALOG(widget));
+    gtk_color_chooser_get_rgba(chooser, &rgba);
+    gtk_widget_destroy(widget);
+    if (response != GTK_RESPONSE_OK) {
+        return;
+    }
+    style.setBackground(Util::GdkRGBA_to_argb(rgba));
+    if (auto* selection = win->getXournal()->getSelection()) {
+        undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Background));
+    }
+    toolHandler->setLineStyle(style);
+}
+
+void Control::chooseStrokeOpacity() {
+    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    auto* dialog = gtk_dialog_new_with_buttons(_("Stroke Opacity"), getGtkWindow(), GTK_DIALOG_MODAL,
+                                               _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
+                                               nullptr);
+    auto* opacity = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
+    gtk_widget_set_size_request(opacity, 260, -1);
+    gtk_range_set_value(GTK_RANGE(opacity), style.getOpacity() * 100);
+    gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), opacity);
+    gtk_widget_show(opacity);
+    const int response = gtk_dialog_run(GTK_DIALOG(dialog));
+    const double value = gtk_range_get_value(GTK_RANGE(opacity)) / 100;
+    gtk_widget_destroy(dialog);
+    if (response == GTK_RESPONSE_ACCEPT) {
+        style.setOpacity(value);
+        if (auto* selection = win->getXournal()->getSelection()) {
+            undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Opacity));
+        }
+        toolHandler->setLineStyle(style);
+    }
+}
+
+void Control::setRoundedStrokeEdges(bool rounded) {
+    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
+    style.setRoundedEdges(rounded);
+    if (auto* selection = win->getXournal()->getSelection()) {
+        undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Edges));
+    }
+    toolHandler->setLineStyle(style);
+}
+
+void Control::duplicateSelection() {
+    auto* selection = win ? win->getXournal()->getSelection() : nullptr;
+    if (!selection) {
+        return;
+    }
+    std::vector<ElementPtr> copies;
+    for (const auto* element: selection->getElementsView()) {
+        copies.push_back(element->clone());
+    }
+    clipboardPasteObjects(std::move(copies));
 }
 
 void Control::setEraserType(EraserType type) {

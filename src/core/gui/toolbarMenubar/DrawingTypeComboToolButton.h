@@ -46,6 +46,7 @@ public:
 
     enum class Type : size_t {
         RECTANGLE,
+        DIAMOND,
         ELLIPSE,
         ARROW,
         DOUBLE_ARROW,

@@ -104,12 +104,59 @@
    </section>
    <section>
     <item>
+     <attribute name="label" translatable="yes">Duplicate Selection</attribute>
+     <attribute name="action">win.duplicate-selection</attribute>
+    </item>
+    <item>
      <attribute name="label" translatable="yes">Delete</attribute>
      <attribute name="action">win.delete</attribute>
      <attribute name="accel">Delete</attribute>
     </item>
    </section>
    <section>
+     <submenu>
+       <attribute name="label" translatable="yes">Align and Distribute</attribute>
+       <item>
+         <attribute name="label" translatable="yes">Align Left</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'left'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Align Horizontal Centers</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'center'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Align Right</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'right'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Align Top</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'top'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Align Vertical Centers</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'middle'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Align Bottom</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'bottom'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Distribute Horizontally</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'distribute-horizontal'</attribute>
+       </item>
+       <item>
+         <attribute name="label" translatable="yes">Distribute Vertically</attribute>
+         <attribute name="action">win.arrange-selection-geometry</attribute>
+         <attribute name="target" type="s">'distribute-vertical'</attribute>
+       </item>
+     </submenu>
      <submenu>
        <attribute name="label" translatable="yes">Arrange Selection</attribute>
        <section>
@@ -559,6 +606,66 @@
      <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;t</attribute>
     </item>
     <item>
+     <attribute name="label" translatable="yes">Sticky _Note</attribute>
+     <attribute name="action">win.select-tool</attribute>
+     <attribute name="target" type="t">27</attribute> <!-- TOOL_STICKY_NOTE -->
+     <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;n</attribute>
+    </item>
+    <submenu>
+     <attribute name="label" translatable="yes">Stroke Texture</attribute>
+     <item>
+      <attribute name="label" translatable="yes">Clean</attribute>
+      <attribute name="action">win.stroke-roughness</attribute>
+      <attribute name="target" type="d">0.0</attribute>
+     </item>
+     <item>
+      <attribute name="label" translatable="yes">Hand Drawn</attribute>
+      <attribute name="action">win.stroke-roughness</attribute>
+      <attribute name="target" type="d">1.0</attribute>
+     </item>
+     <item>
+      <attribute name="label" translatable="yes">Rough</attribute>
+      <attribute name="action">win.stroke-roughness</attribute>
+      <attribute name="target" type="d">2.5</attribute>
+     </item>
+     <item>
+      <attribute name="label" translatable="yes">Customize Texture…</attribute>
+      <attribute name="action">win.customize-stroke-texture</attribute>
+     </item>
+    </submenu>
+    <item>
+     <attribute name="label" translatable="yes">Stroke Background</attribute>
+     <attribute name="action">win.stroke-background</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Stroke Opacity</attribute>
+     <attribute name="action">win.stroke-opacity</attribute>
+    </item>
+    <submenu>
+     <attribute name="label" translatable="yes">Stroke Edges</attribute>
+     <item>
+      <attribute name="label" translatable="yes">Sharp Corners</attribute>
+      <attribute name="action">win.stroke-edges</attribute>
+      <attribute name="target" type="b">false</attribute>
+     </item>
+     <item>
+      <attribute name="label" translatable="yes">Rounded Corners</attribute>
+      <attribute name="action">win.stroke-edges</attribute>
+      <attribute name="target" type="b">true</attribute>
+     </item>
+    </submenu>
+    <item>
+     <attribute name="label" translatable="yes">Excalidraw Libraries</attribute>
+     <attribute name="action">win.excalidraw-library</attribute>
+     <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;j</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Bucket Fill</attribute>
+     <attribute name="action">win.select-tool</attribute>
+     <attribute name="target" type="t">28</attribute> <!-- TOOL_BUCKET_FILL -->
+     <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;b</attribute>
+    </item>
+    <item>
      <attribute name="label" translatable="yes">_Link</attribute>
      <attribute name="action">win.select-tool</attribute>
      <attribute name="target" type="t">25</attribute> <!-- TOOL_LINK -->
@@ -594,6 +701,11 @@
       <attribute name="label" translatable="yes">Draw Rectangle</attribute>
       <attribute name="action">win.tool-draw-rectangle</attribute>
       <attribute name="accel">&lt;Ctrl&gt;2</attribute>
+     </item>
+     <item>
+      <attribute name="label" translatable="yes">Draw Diamond</attribute>
+      <attribute name="action">win.tool-draw-diamond</attribute>
+      <attribute name="accel">&lt;Ctrl&gt;9</attribute>
      </item>
      <item>
       <attribute name="label" translatable="yes">Draw Ellipse</attribute>

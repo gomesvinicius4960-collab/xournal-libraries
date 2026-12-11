@@ -121,4 +121,13 @@ constexpr const char* ACTION_NAMES[] = {  // Action to string conversion map
         "layer-goto-previous",
         "layer-goto-top",
         "layer-active",
-        "position-highlighting"};
+        "position-highlighting",
+        "tool-draw-diamond",
+        "excalidraw-library",
+        "stroke-roughness",
+        "arrange-selection-geometry",
+        "customize-stroke-texture",
+        "stroke-background",
+        "stroke-opacity",
+        "duplicate-selection",
+        "stroke-edges"};

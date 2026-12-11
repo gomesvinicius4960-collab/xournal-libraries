@@ -175,6 +175,63 @@ struct ActionProperties<Action::COPY> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->copy(); }
 };
 template <>
+struct ActionProperties<Action::EXCALIDRAW_LIBRARY> {
+    static bool initiallyEnabled(Control*) {
+#ifdef ENABLE_EXCALIDRAW_IMPORT
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->openExcalidrawLibrary(); }
+};
+
+template <>
+struct ActionProperties<Action::STROKE_ROUGHNESS> {
+    using parameter_type = double;
+    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
+        ctrl->setStrokeRoughness(g_variant_get_double(p));
+    }
+};
+
+template <>
+struct ActionProperties<Action::CUSTOMIZE_STROKE_TEXTURE> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->customizeStrokeTexture(); }
+};
+
+template <>
+struct ActionProperties<Action::STROKE_BACKGROUND> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->chooseStrokeBackground(); }
+};
+
+template <>
+struct ActionProperties<Action::STROKE_OPACITY> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->chooseStrokeOpacity(); }
+};
+
+template <>
+struct ActionProperties<Action::STROKE_EDGES> {
+    using parameter_type = bool;
+    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
+        ctrl->setRoundedStrokeEdges(g_variant_get_boolean(p));
+    }
+};
+
+template <>
+struct ActionProperties<Action::DUPLICATE_SELECTION> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->duplicateSelection(); }
+};
+
+template <>
+struct ActionProperties<Action::ARRANGE_SELECTION_GEOMETRY> {
+    using parameter_type = const std::string&;
+    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
+        ctrl->arrangeSelectionGeometry(g_variant_get_string(p, nullptr));
+    }
+};
+
+template <>
 struct ActionProperties<Action::PASTE> {
 #ifdef __APPLE__
     static constexpr const char* accelerators[] = {"<Meta>V", "Paste", nullptr};
@@ -609,6 +666,7 @@ struct ActionPropDrawingTypes {
 
         actionDB->setActionState(Action::TOOL_DRAW_SHAPE_RECOGNIZER, false);
         actionDB->setActionState(Action::TOOL_DRAW_RECTANGLE, false);
+        actionDB->setActionState(Action::TOOL_DRAW_DIAMOND, false);
         actionDB->setActionState(Action::TOOL_DRAW_ELLIPSE, false);
         actionDB->setActionState(Action::TOOL_DRAW_ARROW, false);
         actionDB->setActionState(Action::TOOL_DRAW_DOUBLE_ARROW, false);
@@ -627,6 +685,8 @@ template <>
 struct ActionProperties<Action::TOOL_DRAW_SHAPE_RECOGNIZER>: ActionPropDrawingTypes<DRAWING_TYPE_SHAPE_RECOGNIZER> {};
 template <>
 struct ActionProperties<Action::TOOL_DRAW_RECTANGLE>: ActionPropDrawingTypes<DRAWING_TYPE_RECTANGLE> {};
+template <>
+struct ActionProperties<Action::TOOL_DRAW_DIAMOND>: ActionPropDrawingTypes<DRAWING_TYPE_DIAMOND> {};
 template <>
 struct ActionProperties<Action::TOOL_DRAW_ELLIPSE>: ActionPropDrawingTypes<DRAWING_TYPE_ELLIPSE> {};
 template <>

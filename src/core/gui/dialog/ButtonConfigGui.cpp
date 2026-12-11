@@ -80,6 +80,8 @@ ButtonConfigGui::ButtonConfigGui(GladeSearchpath* gladeSearchPath, GtkBox* box, 
     addTypeCB("tool-eraser", _("Eraser"), TOOL_ERASER);
     addTypeCB("tool-highlighter", _("Highlighter"), TOOL_HIGHLIGHTER);
     addTypeCB("tool-text", _("Text"), TOOL_TEXT);
+    addTypeCB("tool-sticky-note", _("Sticky Note"), TOOL_STICKY_NOTE);
+    addTypeCB("tool-bucket-fill", _("Bucket Fill"), TOOL_BUCKET_FILL);
     addTypeCB("tool-image", _("Insert image"), TOOL_IMAGE);
     addTypeCB("laser-pointer", _("Laser Pointer - Pen"), TOOL_LASER_POINTER_PEN);
     addTypeCB("laser-pointer", _("Laser Pointer - Highlighter"), TOOL_LASER_POINTER_HIGHLIGHTER);
@@ -143,6 +145,8 @@ ButtonConfigGui::ButtonConfigGui(GladeSearchpath* gladeSearchPath, GtkBox* box, 
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(this->cbDrawingType), _("Shape Recognizer"));
     // DRAWING_TYPE_SPLINE
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(this->cbDrawingType), _("Draw Spline"));
+    // DRAWING_TYPE_DIAMOND
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(this->cbDrawingType), _("Draw Diamond"));
 
 
     // Values in glade GUI!

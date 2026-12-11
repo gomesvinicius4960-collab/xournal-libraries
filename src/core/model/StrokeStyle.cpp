@@ -39,6 +39,44 @@ auto formatStyle(const std::vector<double>& dashes) -> std::string {
 }  // namespace
 
 auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
+    if (style.starts_with("paint:")) {
+        auto stream = serdes_stream<std::istringstream>(style.substr(6));
+        double opacity = 1;
+        int64_t color = -1;
+        bool roundedEdges = false;
+        if (!(stream >> opacity >> color >> roundedEdges)) {
+            return {};
+        }
+        std::string lineStyle;
+        std::getline(stream >> std::ws, lineStyle);
+        if (lineStyle.starts_with("paint:")) {
+            return {};
+        }
+        auto result = parseStyle(lineStyle);
+        result.setOpacity(opacity);
+        result.setRoundedEdges(roundedEdges);
+        if (color >= 0 && color <= UINT32_MAX) {
+            result.setBackground(Color(static_cast<uint32_t>(color)));
+        }
+        return result;
+    }
+    if (style.starts_with("rough:")) {
+        auto stream = serdes_stream<std::istringstream>(style.substr(6));
+        double amplitude = 0;
+        double spacing = 15;
+        if (!(stream >> amplitude >> spacing)) {
+            return {};
+        }
+        std::string dashStyle;
+        std::getline(stream >> std::ws, dashStyle);
+        if (dashStyle.starts_with("rough:") || dashStyle.starts_with("paint:")) {
+            return {};
+        }
+        auto result = parseStyle(dashStyle);
+        result.setRoughness(amplitude, spacing);
+        return result;
+    }
+
     auto it = predefinedPatterns.find(style);
     if (it != predefinedPatterns.end()) {
         LineStyle ls;
@@ -68,7 +106,24 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
     return ls;
 }
 
-auto StrokeStyle::formatStyle(const LineStyle& style) -> std::string {
+auto StrokeStyle::formatStyle(const LineStyle& style, bool includeAppearance) -> std::string {
+    if (includeAppearance && (style.getOpacity() != 1 || style.getBackground() || style.hasRoundedEdges())) {
+        auto plain = style;
+        plain.setOpacity(1);
+        plain.setBackground(std::nullopt);
+        plain.setRoundedEdges(false);
+        auto stream = serdes_stream<std::ostringstream>();
+        const auto background = style.getBackground();
+        const int64_t color = background ? static_cast<uint32_t>(*background) : int64_t{-1};
+        stream << "paint:" << style.getOpacity() << ' ' << color << ' ' << style.hasRoundedEdges() << ' '
+               << formatStyle(plain, true);
+        return stream.str();
+    }
+    if (includeAppearance && style.getRoughness() > 0) {
+        auto stream = serdes_stream<std::ostringstream>();
+        stream << "rough:" << style.getRoughness() << ' ' << style.getRoughnessSpacing() << ' ' << formatStyle(style);
+        return stream.str();
+    }
     const auto& dashes = style.getDashes();
     if (!dashes.empty()) {
         return ::formatStyle(dashes);

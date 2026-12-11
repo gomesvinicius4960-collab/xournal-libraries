@@ -1,5 +1,13 @@
 #include "MoveUndoAction.h"
 
+#include <algorithm>
+#include <cmath>
+#include <mutex>
+#include <string_view>
+#include <unordered_set>
+
+#include "model/Stroke.h"
+
 #include <memory>  // for allocator, operator!=, __shared_ptr_access
 #include <utility>
 
@@ -30,7 +38,82 @@ MoveUndoAction::MoveUndoAction(Layer* sourceLayer, const PageRef& sourcePage, st
 
 MoveUndoAction::~MoveUndoAction() = default;
 
+void MoveUndoAction::updateBoundArrows(Document* document) {
+    if (this->targetPage || !sourceLayer) {
+        return;
+    }
+    std::unordered_set<std::string_view> movedIds;
+    for (const auto* element: elements) {
+        if (!element->getObjectLinks().id.empty()) {
+            movedIds.insert(element->getObjectLinks().id);
+        }
+    }
+    if (movedIds.empty()) {
+        return;
+    }
+
+    {
+        std::lock_guard lock(*document);
+        for (const auto& element: sourceLayer->getElements()) {
+            auto* arrow = dynamic_cast<Stroke*>(element.get());
+            if (!arrow) {
+                continue;
+            }
+            const auto& links = arrow->getObjectLinks();
+            const bool moveStart = movedIds.contains(links.start);
+            const bool moveEnd = movedIds.contains(links.end);
+            const auto& before = arrow->getPointVector();
+            if ((!moveStart && !moveEnd) || before.size() < links.startPoints + links.endPoints) {
+                continue;
+            }
+
+            auto after = before;
+            const size_t start = 0;
+            const size_t end = before.size() - 1;
+            const size_t startNeighbor = links.startPoints;
+            const size_t endNeighbor = before.size() - 1 - links.endPoints;
+            after[start].x += moveStart ? dx : 0;
+            after[start].y += moveStart ? dy : 0;
+            after[end].x += moveEnd ? dx : 0;
+            after[end].y += moveEnd ? dy : 0;
+
+            auto updateHead = [&](size_t tip, size_t neighbor, size_t count, bool isStart) {
+                const double oldAngle = std::atan2(before[tip].y - before[neighbor].y,
+                                                   before[tip].x - before[neighbor].x);
+                const double newAngle = std::atan2(after[tip].y - after[neighbor].y,
+                                                   after[tip].x - after[neighbor].x);
+                const double angle = newAngle - oldAngle;
+                const auto center = after[tip];
+                for (size_t i = 1; i < count; ++i) {
+                    const size_t index = isStart ? tip + i : tip - i;
+                    const double x = before[index].x - before[tip].x;
+                    const double y = before[index].y - before[tip].y;
+                    after[index].x = center.x + x * std::cos(angle) - y * std::sin(angle);
+                    after[index].y = center.y + x * std::sin(angle) + y * std::cos(angle);
+                }
+            };
+
+            if (startNeighbor > endNeighbor) {
+                // A two-point shaft uses its opposite tip as each head's neighbor.
+                updateHead(start, end, links.startPoints, true);
+                updateHead(end, start, links.endPoints, false);
+            } else {
+                updateHead(start, startNeighbor, links.startPoints, true);
+                updateHead(end, endNeighbor, links.endPoints, false);
+            }
+            arrowChanges.push_back({arrow, before, std::move(after)});
+            arrow->setPointVector(arrowChanges.back().after);
+        }
+    }
+    if (!arrowChanges.empty()) {
+        repaint();
+    }
+}
+
 void MoveUndoAction::move() {
+    for (const auto& change: arrowChanges) {
+        change.arrow->setPointVector(this->undone ? change.after : change.before);
+    }
     if (this->undone) {
         for (Element* e: this->elements) { e->move(dx, dy); }
     } else {

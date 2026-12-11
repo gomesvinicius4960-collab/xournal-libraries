@@ -229,7 +229,7 @@ auto EditSelectionContents::setFont(const XojFont& font) -> UndoActionPtr {
  * Set the line style of all strokes, return an undo action
  * (Or nullptr if nothing done)
  */
-auto EditSelectionContents::setLineStyle(LineStyle style) -> UndoActionPtr {
+auto EditSelectionContents::setLineStyle(LineStyle style, LineStyleProperty property) -> UndoActionPtr {
     auto undo = std::make_unique<LineStyleUndoAction>(this->sourcePage, this->sourceLayer);
 
     bool found = false;
@@ -238,7 +238,30 @@ auto EditSelectionContents::setLineStyle(LineStyle style) -> UndoActionPtr {
         if (e->getType() == ELEMENT_STROKE) {
             auto s = static_cast<Stroke*>(e);
             auto lastLineStyle = s->getLineStyle();
-            s->setLineStyle(style);
+            auto newStyle = lastLineStyle;
+            switch (property) {
+                case LineStyleProperty::Dashes:
+                    newStyle.setDashes(std::vector<double>(style.getDashes()));
+                    break;
+                case LineStyleProperty::Texture:
+                    if (s->getWidth() > 0) {
+                        newStyle.setRoughness(style.getRoughness(), style.getRoughnessSpacing());
+                    }
+                    break;
+                case LineStyleProperty::Opacity:
+                    newStyle.setOpacity(style.getOpacity());
+                    break;
+                case LineStyleProperty::Background:
+                    newStyle.setBackground(style.getBackground());
+                    break;
+                case LineStyleProperty::Edges:
+                    newStyle.setRoundedEdges(style.hasRoundedEdges());
+                    break;
+            }
+            if (newStyle == lastLineStyle) {
+                continue;
+            }
+            s->setLineStyle(newStyle);
             undo->addStroke(s, lastLineStyle, s->getLineStyle());
 
             found = true;
@@ -379,8 +402,12 @@ void EditSelectionContents::updateContent(Rectangle<double> bounds, Rectangle<do
                   snappedBounds.height != this->lastSnappedBounds.height);
 
     if (type == CURSOR_SELECTION_MOVE && move) {
-        undo->addUndoAction(std::make_unique<MoveUndoAction>(this->sourceLayer, this->sourcePage, this->selected, mx,
-                                                             my, layer, targetPage));
+        auto action = std::make_unique<MoveUndoAction>(this->sourceLayer, this->sourcePage, this->selected, mx,
+                                                       my, layer, targetPage);
+        if (this->sourcePage == targetPage && this->sourceLayer == layer) {
+            action->updateBoundArrows(this->sourceView->getXournal()->getControl()->getDocument());
+        }
+        undo->addUndoAction(std::move(action));
     } else if (type == CURSOR_SELECTION_ROTATE && rotate) {
         undo->addUndoAction(std::make_unique<RotateUndoAction>(
                 this->sourcePage, &this->selected, snappedBounds.x + snappedBounds.width / 2,

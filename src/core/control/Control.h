@@ -15,6 +15,7 @@
 #include <memory>    // for unique_ptr
 #include <optional>  // for optional
 #include <string>    // for string, allocator
+#include <string_view>
 #include <vector>    // for vector
 
 #include <gdk-pixbuf/gdk-pixbuf.h>  // for GdkPixbuf
@@ -359,6 +360,15 @@ public:
     void deleteSelection() override;
 
     void clipboardPaste(ElementPtr e);
+    void clipboardPasteObjects(std::vector<ElementPtr> objects);
+    void openExcalidrawLibrary();
+    void setStrokeRoughness(double roughness, double spacing = 15);
+    void customizeStrokeTexture();
+    void chooseStrokeBackground();
+    void chooseStrokeOpacity();
+    void setRoundedStrokeEdges(bool rounded);
+    void duplicateSelection();
+    void arrangeSelectionGeometry(std::string_view operation);
 
 public:
     void registerPluginToolButtons(ToolMenuHandler* toolMenuHandler);

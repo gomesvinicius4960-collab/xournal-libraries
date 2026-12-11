@@ -11,12 +11,17 @@
 
 #pragma once
 
+#include <optional>
 #include <vector>
+
+#include "util/Color.h"
 
 #include "util/serializing/Serializable.h"  // for Serializable
 
 class ObjectInputStream;
 class ObjectOutputStream;
+
+enum class LineStyleProperty { Dashes, Texture, Opacity, Background, Edges };
 
 
 class LineStyle: public Serializable {
@@ -43,6 +48,16 @@ public:
      */
     bool hasDashes() const;
 
+    double getRoughness() const { return roughness; }
+    double getRoughnessSpacing() const { return roughnessSpacing; }
+    void setRoughness(double value, double spacing = 15);
+    double getOpacity() const { return opacity; }
+    void setOpacity(double value);
+    auto getBackground() const -> std::optional<Color> { return background; }
+    void setBackground(std::optional<Color> color) { background = color; }
+    bool hasRoundedEdges() const { return roundedEdges; }
+    void setRoundedEdges(bool enabled) { roundedEdges = enabled; }
+
     /**
      * Set the dash vector and count
      *
@@ -52,4 +67,9 @@ public:
 
 private:
     std::vector<double> dashes;
+    double roughness = 0;
+    double roughnessSpacing = 15;
+    double opacity = 1;
+    std::optional<Color> background;
+    bool roundedEdges = false;
 };

@@ -37,7 +37,9 @@ void RectangularElement::rotate(double x0, double y0, double th) {
 auto RectangularElement::distanceTo(double x, double y) const -> double {
     auto p = this->transformationMatrix.inverse() * xoj::util::Point<double>(x, y);
     // Coordinates of the point in the rectangle that is the closest to p, in local Element coordinates
-    xoj::util::Point<double> proj(std::clamp(p.x, 0., naturalSize.width), std::clamp(p.y, 0., naturalSize.height));
+    const auto bounds = getLocalSelectionBounds();
+    xoj::util::Point<double> proj(std::clamp(p.x, bounds.x, bounds.x + bounds.width),
+                                 std::clamp(p.y, bounds.y, bounds.y + bounds.height));
     // Go back to page coordinates and compute the distance
     return (this->transformationMatrix * proj).distance({x, y});
 }
@@ -45,16 +47,22 @@ auto RectangularElement::distanceTo(double x, double y) const -> double {
 auto RectangularElement::isInSelection(ShapeContainer* container) const -> bool {
     // We consider a rectangular element is selected if its 4 corners are selected.
     // This is not perfect and could give counterintuitive results in corner cases when using the lasso
-    const auto& origin = this->transformationMatrix.shift;
-    const auto v1 = this->transformationMatrix * xoj::util::Point<double>{0., naturalSize.height};
-    const auto v2 = this->transformationMatrix * xoj::util::Point<double>{naturalSize.width, 0.};
-    for (auto&& p: {origin, v1, v2, v1 + v2 - origin}) {
-        // The 4 corners of the parallelogram cutting out our element (after transformation)
+    using Point = xoj::util::Point<double>;
+    const auto bounds = getLocalSelectionBounds();
+    const auto right = bounds.x + bounds.width;
+    const auto bottom = bounds.y + bounds.height;
+    for (const auto corner: {Point{bounds.x, bounds.y}, Point{right, bounds.y},
+                             Point{bounds.x, bottom}, Point{right, bottom}}) {
+        const auto p = transformationMatrix * corner;
         if (!container->contains(p.x, p.y)) {
             return false;
         }
     }
     return true;
+}
+
+auto RectangularElement::getLocalSelectionBounds() const -> xoj::util::Rectangle<double> {
+    return {{0., 0.}, getNaturalSize()};
 }
 
 auto RectangularElement::getNaturalSize() const -> const xoj::util::Size<double>& {

@@ -41,6 +41,7 @@ class Selection;
 class EditSelectionContents;
 class DeleteUndoAction;
 class LineStyle;
+enum class LineStyleProperty;
 class ObjectInputStream;
 class ObjectOutputStream;
 class XojFont;
@@ -160,7 +161,7 @@ public:
      * Set the line style of all strokes, return an undo action
      * (Or nullptr if nothing done)
      */
-    UndoActionPtr setLineStyle(LineStyle style);
+    UndoActionPtr setLineStyle(LineStyle style, LineStyleProperty property);
 
     /**
      * Set the color of all elements, return an undo action

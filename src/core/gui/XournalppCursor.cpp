@@ -305,7 +305,7 @@ void XournalppCursor::updateCursor() {
             } else {
                 cursor = getEraserCursor();
             }
-        } else if (type == TOOL_TEXT) {
+        } else if (isTextToolType(type)) {
             if (this->invisible) {
                 setCursor(CRSR_BLANK_CURSOR);
             } else {

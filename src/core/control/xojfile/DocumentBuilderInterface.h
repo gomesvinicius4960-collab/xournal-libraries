@@ -58,10 +58,11 @@ public:
     virtual void setStrokePoints(std::vector<Point> pointVector, bool hasPressure) = 0;
     virtual void finalizeStroke() = 0;
     virtual void addText(std::string font, double size, xoj::util::Matrix matrix, Color color,
-                         std::optional<double> wrap, std::optional<TextAlignment> align, bool justify,
+                         std::optional<double> wrap, std::optional<TextAlignment> align, bool justify, bool stickyNote,
                          fs::path filename, size_t timestamp) = 0;
     virtual void setTextContents(std::string contents) = 0;
     virtual void finalizeText() = 0;
+    virtual void setObjectRelations(std::string group, std::string links) = 0;
     virtual void addImageLegacy(double left, double top, double right, double bottom,
                                 std::optional<xoj::util::Size<double>> size) = 0;
     virtual void addImage(xoj::util::Matrix matrix) = 0;

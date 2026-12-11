@@ -52,11 +52,12 @@ enum DrawingType {
     DRAWING_TYPE_DOUBLE_ARROW,
     DRAWING_TYPE_COORDINATE_SYSTEM,
     DRAWING_TYPE_SHAPE_RECOGNIZER,
-    DRAWING_TYPE_SPLINE
+    DRAWING_TYPE_SPLINE,
+    DRAWING_TYPE_DIAMOND
 };
-static constexpr std::array<std::string_view, 10> drawingTypeNames{
+static constexpr std::array<std::string_view, 11> drawingTypeNames{
         "dontChange",           "default",          "line",  "rectangle", "ellipse", "arrow", "doubleArrow",
-        "drawCoordinateSystem", "strokeRecognizer", "spline"};
+        "drawCoordinateSystem", "strokeRecognizer", "spline", "diamond"};
 
 static constexpr std::string_view drawingTypeToString(DrawingType type) {
     return drawingTypeNames.at(static_cast<size_t>(type));
@@ -94,6 +95,8 @@ enum ToolType {
     TOOL_LASER_POINTER_HIGHLIGHTER = 24,
     TOOL_LINK = 25,
     TOOL_LATEX = 26,
+    TOOL_STICKY_NOTE = 27,
+    TOOL_BUCKET_FILL = 28,
 
     TOOL_END_ENTRY
 };
@@ -123,10 +126,14 @@ static constexpr std::array<std::string_view, TOOL_END_ENTRY> toolNames{"none",
                                                                         "laserPointerPen",
                                                                         "laserPointerHighlighter",
                                                                         "link",
-                                                                        "latex"};
+                                                                        "latex",
+                                                                        "stickyNote",
+                                                                        "bucketFill"};
 
 auto isSelectToolType(ToolType type) -> bool;
 auto isSelectToolTypeSingleLayer(ToolType type) -> bool;
+
+constexpr bool isTextToolType(ToolType type) { return type == TOOL_TEXT || type == TOOL_STICKY_NOTE; }
 
 /**
  * @brief Whether or not the tool needs the selection to be cleared when selected

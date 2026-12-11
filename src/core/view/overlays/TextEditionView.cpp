@@ -6,6 +6,7 @@
 #include "util/Matrix.h"
 #include "util/raii/CairoWrappers.h"
 #include "view/Repaintable.h"
+#include "view/TextView.h"
 
 using namespace xoj::view;
 
@@ -84,15 +85,14 @@ void TextEditionView::draw(cairo_t* cr) const {
         cairo_stroke(cr);
     }
 
+    this->drawWithoutDrawingAids(cr);
+
     // Hard box
     m.transformCairo(cr);
     cairo_rectangle(cr, -relativePadding.x, -relativePadding.y, boxes.theoreticalSize.width + 2 * relativePadding.x,
                     boxes.theoreticalSize.height + 2 * relativePadding.y);
     cairo_set_matrix(cr, &originalMatrix);  // Reset the matrix before stroking to have the right line width
     cairo_stroke(cr);
-
-    // Draw the text itself
-    this->drawWithoutDrawingAids(cr);
 
     // Draw the cursor
     if (this->textEditor->isCursorVisible()) {
@@ -127,6 +127,9 @@ void TextEditionView::drawWithoutDrawingAids(cairo_t* cr) const {
 
     pango_context_set_matrix(pango_layout_get_context(layout), nullptr);
 
+    if (textElement->isStickyNote()) {
+        TextView::drawStickyNoteBackground(cr, Text::stickyNoteBounds(this->textEditor->getBoxes()), 1.0);
+    }
     pango_cairo_show_layout(cr, layout);
 }
 

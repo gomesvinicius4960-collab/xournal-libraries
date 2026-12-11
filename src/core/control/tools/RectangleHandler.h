@@ -22,10 +22,14 @@ class Control;
 
 class RectangleHandler: public BaseShapeHandler {
 public:
-    RectangleHandler(Control* control, const PageRef& page, bool flipShift = false, bool flipControl = false);
+    enum class Shape { Rectangle, Diamond };
+
+    RectangleHandler(Control* control, const PageRef& page, Shape shape = Shape::Rectangle);
     ~RectangleHandler() override;
 
 private:
+    Shape shapeType;
+
     auto createShape(bool isAltDown, bool isShiftDown, bool isControlDown)
             -> std::pair<std::vector<Point>, Range> override;
 };

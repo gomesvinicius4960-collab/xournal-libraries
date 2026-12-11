@@ -1,6 +1,7 @@
 #include "RectangleHandler.h"
 
 #include <algorithm>  // for max
+#include <numeric>    // for midpoint
 
 #include "control/Control.h"                       // for Control
 #include "control/settings/Settings.h"             // for Settings
@@ -9,8 +10,8 @@
 #include "model/Point.h"                           // for Point
 
 
-RectangleHandler::RectangleHandler(Control* control, const PageRef& page, bool flipShift, bool flipControl):
-        BaseShapeHandler(control, page, flipShift, flipControl) {}
+RectangleHandler::RectangleHandler(Control* control, const PageRef& page, Shape shape):
+        BaseShapeHandler(control, page), shapeType(shape) {}
 
 RectangleHandler::~RectangleHandler() = default;
 
@@ -55,5 +56,10 @@ auto RectangleHandler::createShape(bool isAltDown, bool isShiftDown, bool isCont
     Range rg(p1.x, p1.y);
     rg.addPoint(p2.x, p2.y);
 
+    if (shapeType == Shape::Diamond) {
+        const auto centerX = std::midpoint(p1.x, p2.x);
+        const auto centerY = std::midpoint(p1.y, p2.y);
+        return {{{centerX, p1.y}, {p1.x, centerY}, {centerX, p2.y}, {p2.x, centerY}, {centerX, p1.y}}, rg};
+    }
     return {{p1, {p1.x, p2.y}, p2, {p2.x, p1.y}, p1}, rg};
 }

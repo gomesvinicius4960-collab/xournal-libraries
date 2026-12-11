@@ -8,8 +8,12 @@
 #include <cairo.h>
 #include <gtest/gtest.h>
 
+#include "control/ExcalidrawImport.h"
+#include "model/Image.h"
 #include "model/Link.h"
+#include "model/StrokeStyle.h"
 #include "model/Stroke.h"
+#include "model/Text.h"
 #include "model/TextAlignment.h"
 #include "util/StringUtils.h"
 #include "util/serializing/BinObjectEncoding.h"
@@ -26,6 +30,33 @@ std::string serializeDataVector(const std::vector<T>& data) {
     auto resStr = std::string{outStr->str, outStr->len};
     g_string_free(outStr, true);
     return resStr;
+}
+
+TEST(UtilObjectIOStream, textFlagsRoundTrip) {
+    for (bool stickyNote: {false, true}) {
+        for (bool justify: {false, true}) {
+            Text original;
+            original.setText("Keep this note");
+            original.setWrap(120);
+            original.setStickyNote(stickyNote);
+            original.setJustify(justify);
+
+            ObjectOutputStream output(new BinObjectEncoding);
+            original.serialize(output);
+            auto* data = output.stealData();
+            ObjectInputStream input;
+            const bool read = input.read(data->str, data->len);
+            g_string_free(data, true);
+            ASSERT_TRUE(read);
+
+            Text restored;
+            restored.readSerialized(input);
+            EXPECT_EQ(restored.isStickyNote(), stickyNote);
+            EXPECT_EQ(restored.getJustify(), justify);
+            EXPECT_EQ(restored.getWrap(), original.getWrap());
+            EXPECT_EQ(restored.getText(), original.getText());
+        }
+    }
 }
 
 std::string serializeImage(cairo_surface_t* surf) {
@@ -83,7 +114,7 @@ std::string serializeUInt(uint32_t x) {
     return resStr;
 }
 
-std::string serializeStroke(Stroke& stroke) {
+std::string serializeStroke(const Stroke& stroke) {
     ObjectOutputStream outStream(new BinObjectEncoding);
     stroke.serialize(outStream);
     auto outStr = outStream.stealData();
@@ -460,3 +491,112 @@ TEST(UtilObjectIOStream, testReadLink) {
         FAIL();
     }
 }
+
+TEST(UtilObjectIOStream, roughStrokeStyleRoundTrip) {
+    auto style = StrokeStyle::parseStyle("dot");
+    style.setRoughness(2.5, 13);
+    style.setOpacity(.75);
+    style.setBackground(Colors::red);
+    style.setRoundedEdges(true);
+    EXPECT_EQ(StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true)), style);
+
+    ObjectOutputStream output(new BinObjectEncoding);
+    style.serialize(output);
+    auto* data = output.stealData();
+    ObjectInputStream input;
+    const bool read = input.read(data->str, data->len);
+    g_string_free(data, true);
+    ASSERT_TRUE(read);
+    LineStyle restored;
+    restored.readSerialized(input);
+    EXPECT_EQ(restored, style);
+}
+
+#ifdef ENABLE_EXCALIDRAW_IMPORT
+TEST(ExcalidrawImport, clipboardObjectsStayEditable) {
+    const auto drawing = xoj::excalidraw::parseDrawing(R"({
+      "type":"excalidraw/clipboard",
+      "elements":[
+        {"type":"rectangle","x":10,"y":20,"width":80,"height":50,"backgroundColor":"#ff0000",
+         "strokeColor":"#000000","strokeStyle":"dashed","roughness":2},
+        {"type":"text","text":"Editable text","x":110,"y":20,"fontSize":16,"width":85},
+        {"type":"embeddable"},
+        {"type":"rectangle","isDeleted":true}
+      ]
+    })");
+    ASSERT_TRUE(drawing);
+    ASSERT_EQ(drawing->objects.size(), 2u);
+    EXPECT_EQ(drawing->skipped, 1u);
+
+    const auto* outline = dynamic_cast<const Stroke*>(drawing->objects[0].get());
+    const auto* text = dynamic_cast<const Text*>(drawing->objects[1].get());
+    ASSERT_TRUE(outline && text);
+    EXPECT_EQ(outline->getFill(), 255);
+    EXPECT_EQ(outline->getLineStyle().getBackground(), std::optional<Color>(Colors::red));
+    EXPECT_EQ(outline->getLineStyle().getRoughness(), 2);
+    EXPECT_TRUE(outline->getLineStyle().hasDashes());
+    EXPECT_EQ(text->getText(), "Editable text");
+    EXPECT_FALSE(xoj::excalidraw::parseDrawing(R"({"type":"note","elements":[]})"));
+}
+
+TEST(ExcalidrawImport, embeddedRasterImage) {
+    const auto drawing = xoj::excalidraw::parseDrawing(R"({
+      "type":"excalidraw/clipboard",
+      "elements":[{"type":"image","fileId":"thumbnail","width":40,"height":20}],
+      "files":{"thumbnail":{"dataURL":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC"}}
+    })");
+    ASSERT_TRUE(drawing);
+    ASSERT_EQ(drawing->objects.size(), 1u);
+    const auto* image = dynamic_cast<const Image*>(drawing->objects.front().get());
+    ASSERT_TRUE(image);
+    EXPECT_DOUBLE_EQ(image->getBoundingBox().width, 40);
+    EXPECT_DOUBLE_EQ(image->getBoundingBox().height, 20);
+}
+
+TEST(ExcalidrawImport, frameGroupsAndBindings) {
+    const auto drawing = xoj::excalidraw::parseDrawing(R"({
+      "type":"excalidraw/clipboard","elements":[
+        {"type":"frame","id":"F","name":"Panel","width":200,"height":100},
+        {"type":"rectangle","id":"A","frameId":"F","width":40,"height":25},
+        {"type":"ellipse","id":"B","groupIds":["inner","outer"],"width":30,"height":30},
+        {"type":"diamond","id":"C","groupIds":["outer"],"width":40,"height":40},
+        {"type":"arrow","id":"link","points":[[0,0],[30,20]],"startBinding":{"elementId":"A"},
+         "endBinding":{"elementId":"B"},"endArrowhead":"arrow"}
+      ]
+    })");
+    ASSERT_TRUE(drawing);
+    ASSERT_EQ(drawing->skipped, 0u);
+    ASSERT_EQ(drawing->objects.size(), 6u);
+    EXPECT_EQ(drawing->objects[0]->getObjectGroup(), "frame:F");
+    EXPECT_EQ(drawing->objects[1]->getObjectGroup(), "frame:F");
+    EXPECT_EQ(drawing->objects[2]->getObjectGroup(), "frame:F");
+    EXPECT_EQ(drawing->objects[3]->getObjectGroup(), "group:outer");
+    EXPECT_EQ(drawing->objects[4]->getObjectGroup(), drawing->objects[3]->getObjectGroup());
+
+    const auto* arrow = dynamic_cast<const Stroke*>(drawing->objects.back().get());
+    ASSERT_TRUE(arrow);
+    EXPECT_EQ(arrow->getObjectLinks().start, "A");
+    EXPECT_EQ(arrow->getObjectLinks().end, "B");
+    EXPECT_EQ(arrow->getObjectLinks().endPoints, 5u);
+
+    auto bytes = serializeStroke(*arrow);
+    ObjectInputStream input;
+    ASSERT_TRUE(input.read(bytes.data(), bytes.size()));
+    Stroke restored;
+    restored.readSerialized(input);
+    EXPECT_EQ(restored.serializeObjectLinks(), arrow->serializeObjectLinks());
+}
+
+TEST(ExcalidrawImport, librarySupportsBothVersions) {
+    const auto legacy = xoj::excalidraw::parseLibrary(
+            R"({"type":"excalidrawlib","version":1,"library":[[{"type":"diamond","width":40,"height":30}]]})");
+    const auto current = xoj::excalidraw::parseLibrary(
+            R"({"type":"excalidrawlib","version":2,"libraryItems":[{"name":"Diamond","elements":[{"type":"diamond","width":40,"height":30}]}]})");
+    ASSERT_TRUE(legacy && current);
+    ASSERT_EQ(legacy->size(), 1u);
+    ASSERT_EQ(current->size(), 1u);
+    EXPECT_EQ(current->front().name, "Diamond");
+    EXPECT_EQ(legacy->front().drawing.objects.size(), 1u);
+    EXPECT_EQ(current->front().drawing.objects.size(), 1u);
+}
+#endif

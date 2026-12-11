@@ -74,6 +74,10 @@ void ToolHandler::initTools() {
             std::make_unique<Tool>("highlighter", TOOL_HIGHLIGHTER, Colors::yellow, thickness);
 
     tools[TOOL_TEXT - TOOL_PEN] = std::make_unique<Tool>("text", TOOL_TEXT, Colors::black, std::nullopt);
+    tools[TOOL_STICKY_NOTE - TOOL_PEN] =
+            std::make_unique<Tool>("stickyNote", TOOL_STICKY_NOTE, Colors::black, std::nullopt);
+    tools[TOOL_BUCKET_FILL - TOOL_PEN] =
+            std::make_unique<Tool>("bucketFill", TOOL_BUCKET_FILL, Color(0xffa5d8ff), std::nullopt);
 
     tools[TOOL_LATEX - TOOL_PEN] = std::make_unique<Tool>("latex", TOOL_LATEX, Colors::black, std::nullopt);
 
@@ -472,7 +476,7 @@ void ToolHandler::saveState() const {
         }
 
         if (tool->hasCapability(TOOL_CAP_LINE_STYLE)) {
-            st.setString("style", StrokeStyle::formatStyle(tool->getLineStyle()));
+            st.setString("style", StrokeStyle::formatStyle(tool->getLineStyle(), true));
         }
 
         if (tool->type == TOOL_ERASER) {
@@ -654,7 +658,7 @@ auto ToolHandler::isSinglePageTool() const -> bool {
             (drawingType == DRAWING_TYPE_ARROW || drawingType == DRAWING_TYPE_DOUBLE_ARROW ||
              drawingType == DRAWING_TYPE_ELLIPSE || drawingType == DRAWING_TYPE_COORDINATE_SYSTEM ||
              drawingType == DRAWING_TYPE_LINE || drawingType == DRAWING_TYPE_RECTANGLE ||
-             drawingType == DRAWING_TYPE_SPLINE)) ||
+             drawingType == DRAWING_TYPE_DIAMOND || drawingType == DRAWING_TYPE_SPLINE)) ||
            toolType == TOOL_SELECT_RECT || toolType == TOOL_SELECT_REGION || toolType == TOOL_SELECT_MULTILAYER_RECT ||
            toolType == TOOL_SELECT_MULTILAYER_REGION || toolType == TOOL_SELECT_OBJECT || toolType == TOOL_DRAW_RECT ||
            toolType == TOOL_DRAW_ELLIPSE || toolType == TOOL_DRAW_COORDINATE_SYSTEM || toolType == TOOL_DRAW_ARROW ||

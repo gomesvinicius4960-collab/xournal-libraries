@@ -352,7 +352,7 @@ void LoadHandler::finalizeStroke() {
 }
 
 void LoadHandler::addText(std::string font, double size, xoj::util::Matrix matrix, Color color,
-                          std::optional<double> wrap, std::optional<TextAlignment> align, bool justify,
+                          std::optional<double> wrap, std::optional<TextAlignment> align, bool justify, bool stickyNote,
                           fs::path filename, size_t timestamp) {
     xoj_assert(!this->text);
     this->text = std::make_unique<Text>();
@@ -365,8 +365,23 @@ void LoadHandler::addText(std::string font, double size, xoj::util::Matrix matri
     this->text->setWrap(wrap.value_or(Text::NO_WRAP));
     this->text->setAlignment(align.value_or(TextAlignment::LEFT));
     this->text->setJustify(justify);
+    this->text->setStickyNote(stickyNote);
 
     setAudioAttributes(*this->text, std::move(filename), timestamp);
+}
+
+void LoadHandler::setObjectRelations(std::string group, std::string links) {
+    Element* element = stroke.get();
+    if (!element) {
+        element = text.get();
+    }
+    if (!element) {
+        element = image.get();
+    }
+    if (element) {
+        element->setObjectGroup(std::move(group));
+        element->readObjectLinks(links);
+    }
 }
 
 void LoadHandler::setTextContents(std::string contents) {
