@@ -20,6 +20,7 @@
 #include "util/PointerContainerView.h"
 #include "util/Util.h"  // for npos
 
+#include "EmbeddedWebPage.h"
 #include "BackgroundImage.h"  // for BackgroundImage
 #include "Layer.h"            // for Layer, Layer::Index
 #include "PageHandler.h"      // for PageHandler
@@ -80,6 +81,9 @@ public:
     bool backgroundHasName() const;
     void setBackgroundName(const std::string& newName);
 
+    const EmbeddedWebPagePtr& getEmbeddedWebPage() const { return embeddedWebPage; }
+    void setEmbeddedWebPage(EmbeddedWebPagePtr content) { embeddedWebPage = std::move(content); }
+
     auto getHighlighterOperator() const -> cairo_operator_t;
 
     /**
@@ -133,6 +137,7 @@ private:
      * Background name
      */
     std::optional<std::string> backgroundName;
+    EmbeddedWebPagePtr embeddedWebPage;
 
     // Allow LoadHandler to add layers directly
     friend class LoadHandler;

@@ -190,6 +190,9 @@ enum class Action : size_t {
     INSERT_MATH_SYMBOLS,
     TEXT_TO_STROKES,
     TEXT_TO_IMAGE,
+    ATTACH_INTERACTIVE_PAGE,
+    OPEN_INTERACTIVE_PAGE,
+    REMOVE_INTERACTIVE_PAGE,
 
     // Keep this last value
     ENUMERATOR_COUNT

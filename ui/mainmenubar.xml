@@ -641,6 +641,23 @@
       <attribute name="action">win.customize-stroke-texture</attribute>
      </item>
     </submenu>
+    <submenu>
+     <attribute name="label" translatable="yes">Interactive Page</attribute>
+     <section>
+      <item>
+       <attribute name="label" translatable="yes">Attach HTML…</attribute>
+       <attribute name="action">win.attach-interactive-page</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes">Open Attached HTML</attribute>
+       <attribute name="action">win.open-interactive-page</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes">Remove Attached HTML</attribute>
+       <attribute name="action">win.remove-interactive-page</attribute>
+      </item>
+     </section>
+    </submenu>
     <item>
      <attribute name="label" translatable="yes">Mathematical Symbols…</attribute>
      <attribute name="action">win.insert-math-symbols</attribute>

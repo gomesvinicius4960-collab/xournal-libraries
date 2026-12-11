@@ -240,7 +240,34 @@ void XmlParser::parsePageTag(const XmlParserHelper::AttributeMap& attributeMap) 
     const auto width = XmlParserHelper::getAttribMandatory<double>(xoj::xml_attrs::WIDTH_STR, attributeMap);
     const auto height = XmlParserHelper::getAttribMandatory<double>(xoj::xml_attrs::HEIGHT_STR, attributeMap);
 
-    this->builder.addPage(width, height);
+    auto readSource = [&](const char8_t* key) -> std::string {
+        const auto encoded = XmlParserHelper::getAttrib<string_utf8_view>(key, attributeMap);
+        constexpr auto limit = EmbeddedWebPage::MAX_SOURCE_BYTES;
+        if (!encoded || encoded->size() > 4 * ((limit + 2) / 3)) {
+            return {};
+        }
+        const std::string data(encoded->begin(), encoded->end());
+        gsize size = 0;
+        const std::unique_ptr<guchar, decltype(&g_free)> decoded(g_base64_decode(data.c_str(), &size), &g_free);
+        const auto* bytes = reinterpret_cast<const char*>(decoded.get());
+        if (size == 0 || size > limit || !g_utf8_validate(bytes, size, nullptr)) {
+            return {};
+        }
+        return {bytes, size};
+    };
+    auto html = readSource(u8"web-html");
+    EmbeddedWebPagePtr webPage;
+    if (!html.empty()) {
+        auto name = readSource(u8"web-script-name");
+        auto script = readSource(u8"web-script");
+        if (name.empty() || name.size() > 255 || name.find_first_of("/\\") != std::string::npos) {
+            name.clear();
+            script.clear();
+        }
+        webPage = std::make_shared<EmbeddedWebPage>(
+                EmbeddedWebPage{std::move(html), std::move(name), std::move(script)});
+    }
+    this->builder.addPage(width, height, std::move(webPage));
 }
 
 void XmlParser::parseAudioTag(const XmlParserHelper::AttributeMap& attributeMap) {

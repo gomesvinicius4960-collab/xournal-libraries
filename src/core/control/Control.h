@@ -371,6 +371,8 @@ public:
     void setRoundedStrokeEdges(bool rounded);
     void duplicateSelection();
     void showMathSymbols();
+    void changeInteractivePage(bool remove);
+    void openInteractivePage();
     void convertTextSelection(bool toImage);
     void arrangeSelectionGeometry(std::string_view operation);
 

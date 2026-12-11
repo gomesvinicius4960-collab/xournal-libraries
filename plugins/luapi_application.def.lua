@@ -1288,6 +1288,9 @@ function app.setFont(font) end
 ---| "insert-math-symbols"
 ---| "text-to-strokes"
 ---| "text-to-image"
+---| "attach-interactive-page"
+---| "open-interactive-page"
+---| "remove-interactive-page"
 
 ---@enum
 app.C = {

@@ -52,6 +52,10 @@ O exemplo mostra um conjunto importado e selecionado no Xournal Libraries. Você
 
 Em **Ferramentas → Símbolos matemáticos**, escolha símbolos de conjuntos, lógica, cálculo, alfabeto grego e outras categorias. Insira expressões como `∀x ∈ ℝ` como texto Unicode editável. Para frações, matrizes, integrais e outras fórmulas diagramadas, escolha um **Modelo LaTeX** e ajuste o código no editor. Os modelos usam a instalação LaTeX configurada no Xournal Libraries.
 
+![Paleta de símbolos com a categoria de conjuntos e lógica e o seletor de modelos LaTeX.](readme/exemplos/simbolos-matematicos.png)
+
+![Modelo de fração no editor LaTeX com prévia e código editável.](readme/exemplos/modelo-latex.png)
+
 Selecione um objeto de texto ou LaTeX e escolha uma conversão no menu **Editar**:
 
 | Opção | Resultado |
@@ -60,6 +64,14 @@ Selecione um objeto de texto ou LaTeX e escolha uma conversão no menu **Editar*
 | **Converter texto ou LaTeX em imagem** | Substitui o objeto por um PNG transparente incorporado ao arquivo `.xopp`. |
 
 Use **Desfazer** logo após a conversão para recuperar o objeto original com seu texto ou código LaTeX editável.
+
+## Páginas interativas com HTML e JavaScript
+
+Abra **Ferramentas → Página interativa → Anexar HTML** na página desejada. Selecione um HTML UTF-8. Para um script separado, selecione também um arquivo `.js` na mesma janela e referencie seu nome no HTML, por exemplo `<script src="exemplo.js"></script>`. Scripts e estilos incluídos no próprio HTML funcionam diretamente. Cada arquivo pode ter até 2 MiB.
+
+O painel usa WebKitGTK e fica ao lado da área de anotações. O HTML e o script são salvos no `.xopp`. Ao reabrir o documento, use **Abrir HTML anexado** para executá-los novamente. Dados mantidos em memória pelo HTML duram até o painel fechar. O painel funciona com conteúdo local do documento, com acesso à rede e ao sistema de arquivos bloqueado. A exportação do caderno para PDF inclui as anotações da página. Para imprimir um relatório interativo, use o comando de impressão do próprio HTML, se disponível.
+
+O recurso requer **WebKitGTK 4.1 (2.38 ou posterior)**. No Debian ou Ubuntu, instale `libwebkit2gtk-4.1-dev` antes de compilar. Uma compilação sem WebKitGTK pode preservar os anexos em documentos, e a visualização fica indisponível.
 
 ## Compilar a partir do código-fonte
 
@@ -82,6 +94,11 @@ Para usar a versão compilada, abra `~/.local/bin/xournalpp`. Os guias e instala
 ## Identidade visual reutilizável
 
 A habilidade [`visual-moderno`](skills/visual-moderno/SKILL.md) reúne a estrutura de cartões, os papéis de cor em temas claro e escuro e regras de composição para interfaces, fluxogramas e documentação. Os valores hexadecimais e as medidas estão na [referência visual](skills/visual-moderno/references/paleta.md).
+
+## Documentação do fork
+
+- [Guia do projeto](readme/GuiaDoProjeto.md) com os fluxos de uso, o formato dos dados, as dependências e a validação.
+- [Habilidade `xournal-libraries`](skills/xournal-libraries/SKILL.md) com um mapa enxuto do código para localizar cada recurso.
 
 ## Sobre o projeto
 

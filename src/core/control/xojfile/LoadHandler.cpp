@@ -98,10 +98,11 @@ void LoadHandler::finalizeDocument() {
     this->parsingComplete = true;
 }
 
-void LoadHandler::addPage(double width, double height) {
+void LoadHandler::addPage(double width, double height, EmbeddedWebPagePtr webPage) {
     xoj_assert(!this->page);
 
     this->page = std::make_shared<XojPage>(width, height, /*suppressLayerCreation*/ true);
+    this->page->setEmbeddedWebPage(std::move(webPage));
     this->pages.emplace_back(this->page);
 }
 

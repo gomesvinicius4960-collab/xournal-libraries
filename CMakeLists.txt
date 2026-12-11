@@ -159,6 +159,10 @@ endif (ENABLE_PROFILING)
 pkg_check_modules(ExternalModules REQUIRED IMPORTED_TARGET ${pkg-module-spec})
 
 pkg_check_modules(JsonGlib QUIET IMPORTED_TARGET json-glib-1.0)
+option(ENABLE_EMBEDDED_WEB "Enable interactive HTML pages with WebKitGTK" ON)
+if (ENABLE_EMBEDDED_WEB)
+    pkg_check_modules(WebKitGTK QUIET IMPORTED_TARGET "webkit2gtk-4.1 >= 2.38")
+endif ()
 
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
@@ -267,6 +271,7 @@ endif ()
 add_library(external_modules INTERFACE)
 target_link_libraries(external_modules INTERFACE
         PkgConfig::ExternalModules
+        $<$<TARGET_EXISTS:PkgConfig::WebKitGTK>:PkgConfig::WebKitGTK>
         $<$<TARGET_EXISTS:PkgConfig::JsonGlib>:PkgConfig::JsonGlib>
         $<$<TARGET_EXISTS:Lua::lua>:Lua::lua>
         $<$<TARGET_EXISTS:PkgConfig::GtkSourceView>:PkgConfig::GtkSourceView>
@@ -281,6 +286,7 @@ target_link_libraries(external_modules INTERFACE
 
 target_compile_definitions(external_modules INTERFACE
         $<$<TARGET_EXISTS:PkgConfig::JsonGlib>:ENABLE_EXCALIDRAW_IMPORT>
+        $<$<TARGET_EXISTS:PkgConfig::WebKitGTK>:ENABLE_EMBEDDED_WEB>
         GLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_40
         GDK_VERSION_MIN_REQUIRED=GDK_VERSION_3_18
         )

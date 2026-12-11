@@ -229,6 +229,21 @@ struct ActionProperties<Action::STROKE_EDGES> {
 };
 
 template <>
+struct ActionProperties<Action::ATTACH_INTERACTIVE_PAGE> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->changeInteractivePage(false); }
+};
+
+template <>
+struct ActionProperties<Action::OPEN_INTERACTIVE_PAGE> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->openInteractivePage(); }
+};
+
+template <>
+struct ActionProperties<Action::REMOVE_INTERACTIVE_PAGE> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->changeInteractivePage(true); }
+};
+
+template <>
 struct ActionProperties<Action::INSERT_MATH_SYMBOLS> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->showMathSymbols(); }
 };

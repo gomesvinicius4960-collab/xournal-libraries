@@ -74,6 +74,7 @@
 #include "gui/inputdevices/SetsquareInputHandler.h"              // for Sets...
 #include "gui/menus/menubar/Menubar.h"                           // for Menubar
 #include "gui/sidebar/Sidebar.h"                                 // for Sidebar
+#include "gui/EmbeddedWebPanel.h"
 #include "gui/toolbarMenubar/ToolMenuHandler.h"                  // for Tool...
 #include "gui/toolbarMenubar/model/ToolbarData.h"                // for Tool...
 #include "gui/toolbarMenubar/model/ToolbarModel.h"               // for Tool...
@@ -378,7 +379,9 @@ void Control::updatePageNumbers(size_t page, size_t pdfPage) {
         return;
     }
 
-    this->win->updatePageNumbers(page, this->doc->getPageCount(), pdfPage);
+    const auto count = this->doc->getPageCount();
+    this->win->closeEmbeddedWebPageUnless(page < count ? this->doc->getPage(page).get() : nullptr);
+    this->win->updatePageNumbers(page, count, pdfPage);
     this->sidebar->selectPageNr(page, pdfPage);
 
     this->metadata->storeMetadata(this->doc->getEvMetadataFilename(), static_cast<int>(page),
@@ -3061,6 +3064,78 @@ void Control::setRoundedStrokeEdges(bool rounded) {
     }
     toolHandler->getTool(TOOL_PEN).setLineStyle(style);
     toolLineStyleChanged();
+}
+
+namespace {
+class InteractivePageUndo final: public UndoAction {
+public:
+    InteractivePageUndo(PageRef target, EmbeddedWebPagePtr previous):
+            UndoAction("InteractivePageUndo"), other(std::move(previous)) {
+        page = std::move(target);
+    }
+
+    bool undo(Control* control) override { return swap(control); }
+    bool redo(Control* control) override { return swap(control); }
+    std::string getText() override { return _("Interactive page changed"); }
+
+private:
+    bool swap(Control* control) {
+        {
+            const auto lock = std::unique_lock(*control->getDocument());
+            auto previous = page->getEmbeddedWebPage();
+            page->setEmbeddedWebPage(std::move(other));
+            other = std::move(previous);
+        }
+        control->getWindow()->closeEmbeddedWebPageUnless();
+        return true;
+    }
+
+    EmbeddedWebPagePtr other;
+};
+}  // namespace
+
+void Control::changeInteractivePage(bool remove) {
+    if (!win || getCurrentPageNo() >= doc->getPageCount()) {
+        return;
+    }
+    const auto page = doc->getPage(getCurrentPageNo());
+    if (remove && !page->getEmbeddedWebPage()) {
+        return;
+    }
+
+    EmbeddedWebPagePtr content;
+    if (!remove) {
+        content = xoj::web::chooseFiles(getGtkWindow());
+        if (!content || getCurrentPageNo() >= doc->getPageCount() || doc->getPage(getCurrentPageNo()) != page) {
+            return;
+        }
+    }
+
+    clearSelectionEndText();
+    EmbeddedWebPagePtr previous;
+    {
+        const auto lock = std::unique_lock(*doc);
+        previous = page->getEmbeddedWebPage();
+        page->setEmbeddedWebPage(std::move(content));
+    }
+    win->closeEmbeddedWebPageUnless();
+    undoRedo->addUndoAction(std::make_unique<InteractivePageUndo>(page, std::move(previous)));
+    if (!remove) {
+        openInteractivePage();
+    }
+}
+
+void Control::openInteractivePage() {
+    if (!win || getCurrentPageNo() >= doc->getPageCount()) {
+        return;
+    }
+    const auto page = doc->getPage(getCurrentPageNo());
+    const auto content = page->getEmbeddedWebPage();
+    if (!content) {
+        XojMsgBox::showErrorToUser(getGtkWindow(), _("This page has no attached HTML."));
+    } else if (!win->showEmbeddedWebPage(page.get(), content)) {
+        XojMsgBox::showErrorToUser(getGtkWindow(), _("This build needs WebKitGTK to open interactive pages."));
+    }
 }
 
 void Control::showMathSymbols() {

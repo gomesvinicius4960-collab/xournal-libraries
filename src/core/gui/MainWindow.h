@@ -11,6 +11,9 @@
 
 #pragma once
 
+#include "model/EmbeddedWebPage.h"
+#include "model/PageRef.h"
+
 #include <array>    // for array
 #include <atomic>   // for atomic_bool
 #include <cstddef>  // for size_t
@@ -82,6 +85,8 @@ public:
     bool isDarkTheme() const;
 
     XournalView* getXournal() const;
+    bool showEmbeddedWebPage(const XojPage* owner, EmbeddedWebPagePtr content);
+    void closeEmbeddedWebPageUnless(const XojPage* owner = nullptr);
 
     void setMenubarVisible(bool visible);
     void setSidebarVisible(bool visible);
@@ -160,6 +165,9 @@ private:
 
     std::unique_ptr<XournalView> xournal;
     GtkWidget* winXournal = nullptr;
+    GtkWidget* journalSplit = nullptr;
+    GtkWidget* embeddedWebPanel = nullptr;
+    const XojPage* embeddedWebOwner = nullptr;
     std::unique_ptr<ScrollHandling> scrollHandling;
 
     std::atomic_bool gtkTouchscreenScrollingEnabled{true};

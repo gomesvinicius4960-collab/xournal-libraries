@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 
+#include "gui/EmbeddedWebPanel.h"
+
 #include <regex>
 
 #include <gdk-pixbuf/gdk-pixbuf.h>  // for gdk_pixbuf_new_fr...
@@ -311,14 +313,56 @@ void MainWindow::initXournalWidget() {
 
     setGtkTouchscreenScrollingForDeviceMapping();
 
-    gtk_box_append(GTK_BOX(get("boxContents")), winXournal);
+    journalSplit = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
+    gtk_widget_set_vexpand(journalSplit, true);
+    gtk_paned_pack1(GTK_PANED(journalSplit), winXournal, true, false);
+    gtk_box_append(GTK_BOX(get("boxContents")), journalSplit);
 
     scrollHandling = std::make_unique<ScrollHandling>(GTK_SCROLLED_WINDOW(winXournal));
 
     this->xournal = std::make_unique<XournalView>(GTK_SCROLLED_WINDOW(winXournal), control, scrollHandling.get());
 
     control->getZoomControl()->initZoomHandler(this->window, winXournal, xournal.get(), control);
-    gtk_widget_show_all(winXournal);
+    gtk_widget_show_all(journalSplit);
+}
+
+bool MainWindow::showEmbeddedWebPage(const XojPage* owner, EmbeddedWebPagePtr content) {
+    if (embeddedWebPanel && embeddedWebOwner == owner) {
+        return true;
+    }
+    closeEmbeddedWebPageUnless();
+    auto* view = xoj::web::createPanel(std::move(content));
+    if (!view) {
+        return false;
+    }
+
+    embeddedWebOwner = owner;
+    embeddedWebPanel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    auto* header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_container_set_border_width(GTK_CONTAINER(header), 6);
+    auto* label = gtk_label_new(_("Interactive page"));
+    gtk_widget_set_halign(label, GTK_ALIGN_START);
+    gtk_box_pack_start(GTK_BOX(header), label, true, true, 0);
+    auto* close = gtk_button_new_with_label(_("Close web panel"));
+    g_signal_connect(close, "clicked", G_CALLBACK(+[](GtkButton*, MainWindow* window) {
+                         window->closeEmbeddedWebPageUnless();
+                     }), this);
+    gtk_box_pack_end(GTK_BOX(header), close, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(embeddedWebPanel), header, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(embeddedWebPanel), view, true, true, 0);
+    gtk_paned_pack2(GTK_PANED(journalSplit), embeddedWebPanel, true, false);
+    gtk_paned_set_position(GTK_PANED(journalSplit), gtk_widget_get_allocated_width(journalSplit) / 3);
+    gtk_widget_show_all(embeddedWebPanel);
+    gtk_widget_grab_focus(view);
+    return true;
+}
+
+void MainWindow::closeEmbeddedWebPageUnless(const XojPage* owner) {
+    if (embeddedWebPanel && embeddedWebOwner != owner) {
+        gtk_widget_destroy(embeddedWebPanel);
+        embeddedWebPanel = nullptr;
+        embeddedWebOwner = nullptr;
+    }
 }
 
 void MainWindow::setGtkTouchscreenScrollingForDeviceMapping() {

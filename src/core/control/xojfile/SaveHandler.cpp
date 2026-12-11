@@ -320,6 +320,19 @@ void SaveHandler::visitPage(XmlNode* root, ConstPageRef p, const Document* doc, 
     page->setAttrib(xoj::xml_attrs::WIDTH_STR, p->getWidth());
     page->setAttrib(xoj::xml_attrs::HEIGHT_STR, p->getHeight());
 
+    if (const auto& webPage = p->getEmbeddedWebPage()) {
+        auto writeSource = [page](const char8_t* key, const std::string& source) {
+            const std::unique_ptr<gchar, decltype(&g_free)> encoded(
+                    g_base64_encode(reinterpret_cast<const guchar*>(source.data()), source.size()), &g_free);
+            page->setAttrib(key, encoded.get());
+        };
+        writeSource(u8"web-html", webPage->html);
+        if (!webPage->scriptName.empty()) {
+            writeSource(u8"web-script-name", webPage->scriptName);
+            writeSource(u8"web-script", webPage->script);
+        }
+    }
+
     auto* background = new XmlNode(TAG_NAMES[TagType::BACKGROUND]);
     page->addChild(background);
 

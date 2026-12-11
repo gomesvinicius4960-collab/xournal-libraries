@@ -5208,3 +5208,39 @@ msgstr "Matriz"
 
 msgid "_Insert"
 msgstr "_Inserir"
+
+msgid "Interactive Page"
+msgstr "Página interativa"
+
+msgid "Interactive page"
+msgstr "Página interativa"
+
+msgid "Attach HTML…"
+msgstr "Anexar HTML…"
+
+msgid "Open Attached HTML"
+msgstr "Abrir HTML anexado"
+
+msgid "Remove Attached HTML"
+msgstr "Remover HTML anexado"
+
+msgid "Close web panel"
+msgstr "Fechar painel web"
+
+msgid "Interactive page changed"
+msgstr "Página interativa alterada"
+
+msgid "This page has no attached HTML."
+msgstr "Esta página não tem HTML anexado."
+
+msgid "This build needs WebKitGTK to open interactive pages."
+msgstr "Esta versão precisa do WebKitGTK para abrir páginas interativas."
+
+msgid "Attach HTML and optional JavaScript"
+msgstr "Anexar HTML e JavaScript opcional"
+
+msgid "HTML and JavaScript"
+msgstr "HTML e JavaScript"
+
+msgid "Select one UTF-8 HTML file and optionally one JavaScript file. Each file must be smaller than or equal to 2 MiB."
+msgstr "Selecione um arquivo HTML em UTF-8 e, se necessário, um arquivo JavaScript. Cada arquivo pode ter até 2 MiB."
