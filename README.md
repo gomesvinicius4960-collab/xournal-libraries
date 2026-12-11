@@ -68,7 +68,7 @@ Para usar a versão compilada, abra `~/.local/bin/xournalpp`. Os guias e instala
 
 ## Identidade visual reutilizável
 
-A habilidade [Visual moderno](skills/visual-moderno/SKILL.md) reúne a estrutura de cartões, os papéis de cor em temas claro e escuro e regras de composição para interfaces, fluxogramas e documentação. Os valores hexadecimais e as medidas estão na [referência visual](skills/visual-moderno/references/paleta.md).
+A habilidade [`visual-moderno`](skills/visual-moderno/SKILL.md) reúne a estrutura de cartões, os papéis de cor em temas claro e escuro e regras de composição para interfaces, fluxogramas e documentação. Os valores hexadecimais e as medidas estão na [referência visual](skills/visual-moderno/references/paleta.md).
 
 ## Sobre o projeto
 
