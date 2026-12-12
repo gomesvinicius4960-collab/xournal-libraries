@@ -36,6 +36,14 @@ Use **Ferramentas → Personalizar padrão de linha** para escolher um padrão p
 
 ![Janela de padrão de linha com uma sequência personalizada e uma região hachurada ao fundo.](readme/exemplos/padrao-de-linha.png)
 
+### Setas e propriedades do traço
+
+Ao concluir um desenho, o objeto fica selecionado e o painel lateral de propriedades abre automaticamente. Ajuste a espessura, o padrão, a textura e a opacidade diretamente nessa seleção. Para setas, o painel também mostra o tipo de percurso e as duas pontas. Pressione **Esc** para encerrar a seleção. Para desenhar continuamente com a mesma ferramenta, desative **Ferramentas → Selecionar desenho ao concluir**.
+
+Escolha **Desenhar seta** e abra **Ferramentas → Propriedades do traço e da seta**. O painel reúne cor, espessura, padrão de linha, textura e opacidade. Para setas, há rotas retas, curvas e em cotovelo, com pontas independentes. Durante o desenho, **Shift** usa a rota em cotovelo e **Ctrl** usa a curva. Comece ou termine perto da borda de uma forma na camada ativa para vinculá-la. Segure **Alt** para desenhar sem esse encaixe.
+
+Selecione uma seta e pressione **Ctrl+Enter** para editar. Na prévia, arraste um ponto, clique duas vezes para adicionar uma dobra ou use o botão direito para removê-la. As coordenadas também podem ser digitadas em pares `x y`. Se você reposicionar uma extremidade pelo editor, o vínculo daquela ponta é desfeito. A espessura de novos traços continua na barra de ferramentas.
+
 ### Colagem editável do Excalidraw
 
 O exemplo mostra um conjunto importado e selecionado no Xournal Libraries. Você pode separar a seleção para editar formas e textos individualmente.
@@ -75,21 +83,7 @@ O recurso requer **WebKitGTK 4.1 (2.38 ou posterior)**. No Debian ou Ubuntu, ins
 
 ## Compilar a partir do código-fonte
 
-Siga o guia de dependências do seu sistema. A colagem de objetos e a importação de bibliotecas usam **JSON-GLib**. No Debian ou Ubuntu, instale também o pacote `libjson-glib-dev` antes de configurar o CMake.
-
-- [Guia para Linux](readme/LinuxBuild.md)
-- [Guia para macOS](readme/MacBuild.md)
-- [Guia para Windows](readme/WindowsBuild.md)
-
-Com as dependências instaladas, execute na raiz do repositório em Linux:
-
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_CPPTRACE=OFF -DCMAKE_INSTALL_PREFIX="$HOME/.local"
-cmake --build build
-cmake --install build
-```
-
-Para usar a versão compilada, abra `~/.local/bin/xournalpp`. Os guias e instaladores do projeto original descrevem os recursos do Xournal++; para usar os recursos deste fork, compile a partir deste repositório.
+O [guia de instalação em português](readme/Instalacao.md) cobre Pop!_OS, Ubuntu e Debian, macOS e Windows. Ele inclui as dependências do fork, os comandos de compilação e instalação e a forma de abrir o binário correto.
 
 ## Identidade visual reutilizável
 

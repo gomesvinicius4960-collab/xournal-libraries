@@ -77,6 +77,28 @@ void MoveUndoAction::updateBoundArrows(Document* document) {
             after[end].x += moveEnd ? dx : 0;
             after[end].y += moveEnd ? dy : 0;
 
+            if (const auto& style = arrow->getLineStyle().getArrowStyle()) {
+                if (style->route == ArrowStyle::Orthogonal) {
+                    const bool horizontal = std::abs(before[1].x - before[0].x) >=
+                                            std::abs(before[1].y - before[0].y);
+                    const auto& beforeEnd = before[before.size() - 2];
+                    const bool horizontalLast = std::abs(before.back().x - beforeEnd.x) >=
+                                                std::abs(before.back().y - beforeEnd.y);
+                    after = xoj::arrow::route(after.front(), after.back(), style->route, horizontal, {},
+                                              horizontalLast);
+                } else {
+                    for (size_t i = 1; i + 1 < after.size(); ++i) {
+                        const double fraction = double(i) / (after.size() - 1);
+                        const double ratio = (moveStart ? 1 - fraction : 0) + (moveEnd ? fraction : 0);
+                        after[i].x += dx * ratio;
+                        after[i].y += dy * ratio;
+                    }
+                }
+                arrowChanges.push_back({arrow, before, std::move(after)});
+                arrow->setPointVector(arrowChanges.back().after);
+                continue;
+            }
+
             auto updateHead = [&](size_t tip, size_t neighbor, size_t count, bool isStart) {
                 const double oldAngle = std::atan2(before[tip].y - before[neighbor].y,
                                                    before[tip].x - before[neighbor].x);

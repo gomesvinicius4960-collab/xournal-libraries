@@ -5244,3 +5244,123 @@ msgstr "HTML e JavaScript"
 
 msgid "Select one UTF-8 HTML file and optionally one JavaScript file. Each file must be smaller than or equal to 2 MiB."
 msgstr "Selecione um arquivo HTML em UTF-8 e, se necessário, um arquivo JavaScript. Cada arquivo pode ter até 2 MiB."
+
+msgid "Stroke and arrow properties"
+msgstr "Propriedades do traço e da seta"
+
+msgid "Change stroke and arrow properties"
+msgstr "Alterar propriedades do traço e da seta"
+
+msgid "Select one stroke or arrow to edit."
+msgstr "Selecione um traço ou uma seta para editar."
+
+msgid "Stroke appearance"
+msgstr "Aparência do traço"
+
+msgid "Stroke color"
+msgstr "Cor do traço"
+
+msgid "Width (pt)"
+msgstr "Espessura (pt)"
+
+msgid "Stroke roughness"
+msgstr "Textura do traço"
+
+msgid "Texture spacing (pt)"
+msgstr "Espaçamento da textura (pt)"
+
+msgid "Arrow geometry"
+msgstr "Geometria da seta"
+
+msgid "Route"
+msgstr "Tipo de seta"
+
+msgid "Straight"
+msgstr "Reta"
+
+msgid "Curved"
+msgstr "Curva"
+
+msgid "Orthogonal"
+msgstr "Cotovelo"
+
+msgid "No tip"
+msgstr "Sem ponta"
+
+msgid "Open arrow"
+msgstr "Seta aberta"
+
+msgid "Filled triangle"
+msgstr "Triângulo preenchido"
+
+msgid "Outlined triangle"
+msgstr "Triângulo vazado"
+
+msgid "Bar"
+msgstr "Barra"
+
+msgid "Filled circle"
+msgstr "Círculo preenchido"
+
+msgid "Outlined circle"
+msgstr "Círculo vazado"
+
+msgid "Filled diamond"
+msgstr "Losango preenchido"
+
+msgid "Outlined diamond"
+msgstr "Losango vazado"
+
+msgid "Start tip"
+msgstr "Ponta inicial"
+
+msgid "End tip"
+msgstr "Ponta final"
+
+msgid "Start, optional bends, end (x y pairs)"
+msgstr "Início, dobras opcionais e fim (pares x y)"
+
+msgid "Coordinates in points. Enter x y for each point in order."
+msgstr "Coordenadas em pontos. Digite x y para cada ponto na ordem do percurso."
+
+msgid "Points (x y)"
+msgstr "Pontos (x y)"
+
+msgid "Enter at least two distinct points as x y pairs."
+msgstr "Digite pelo menos dois pontos distintos em pares x y."
+
+msgid "Drag a point. Double-click to add a bend or right-click a bend to remove it."
+msgstr "Arraste um ponto. Clique duas vezes para adicionar uma dobra ou use o botão direito em uma dobra para removê-la."
+
+msgid "Solid line"
+msgstr "Linha contínua"
+
+msgid "Dashed line"
+msgstr "Linha tracejada"
+
+msgid "Dotted line"
+msgstr "Linha pontilhada"
+
+msgid "Dash-dot line"
+msgstr "Linha traço-ponto"
+
+msgid "Long dash"
+msgstr "Traço longo"
+
+msgid "Dash-dot-dot line"
+msgstr "Linha traço-ponto-ponto"
+
+msgid "Rounded corners"
+msgstr "Cantos arredondados"
+
+msgid "Selection properties"
+msgstr "Propriedades da seleção"
+
+msgid "Select drawing when finished"
+msgstr "Selecionar desenho ao concluir"
+
+msgid "Advanced properties…"
+msgstr "Propriedades avançadas…"
+
+msgid "Hand-drawn"
+msgstr "À mão livre"

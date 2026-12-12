@@ -94,6 +94,10 @@ auto DrawingTypeComboToolButton::createItem(bool horizontal) -> xoj::util::Widge
             gtk_box_append(box, createPopoverEntry(t));
         }
 
+        auto* properties = gtk_button_new_with_label(_("Stroke and arrow properties"));
+        gtk_actionable_set_action_name(GTK_ACTIONABLE(properties), "win.edit-stroke-properties");
+        g_signal_connect_swapped(properties, "clicked", G_CALLBACK(gtk_popover_popdown), data->popover);
+        gtk_box_append(box, properties);
         gtk_widget_show_all(GTK_WIDGET(box));
     }
 

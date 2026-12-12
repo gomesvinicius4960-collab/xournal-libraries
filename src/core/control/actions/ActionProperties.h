@@ -244,6 +244,22 @@ struct ActionProperties<Action::REMOVE_INTERACTIVE_PAGE> {
 };
 
 template <>
+struct ActionProperties<Action::AUTO_SELECT_DRAWING> {
+    using state_type = bool;
+    static state_type initialState(Control* ctrl) { return ctrl->autoSelectDrawing(); }
+    static void callback(GSimpleAction* action, GVariant* value, Control* ctrl) {
+        g_simple_action_set_state(action, value);
+        ctrl->setAutoSelectDrawing(g_variant_get_boolean(value));
+    }
+};
+
+template <>
+struct ActionProperties<Action::EDIT_STROKE_PROPERTIES> {
+    static constexpr const char* accelerators[] = {"<Ctrl>Return", nullptr};
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->editStrokeProperties(); }
+};
+
+template <>
 struct ActionProperties<Action::INSERT_MATH_SYMBOLS> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->showMathSymbols(); }
 };

@@ -14,6 +14,7 @@
 #include <optional>
 #include <vector>
 
+#include "model/ArrowStyle.h"
 #include "util/Color.h"
 
 #include "util/serializing/Serializable.h"  // for Serializable
@@ -71,6 +72,8 @@ public:
     const std::optional<BucketStyle>& getBucketStyle() const { return bucket; }
     void setBucketStyle(BucketStyle value);
     void clearBucketStyle() { bucket.reset(); }
+    const std::optional<ArrowStyle>& getArrowStyle() const { return arrow; }
+    void setArrowStyle(std::optional<ArrowStyle> value) { arrow = value; }
     bool hasRoundedEdges() const { return roundedEdges; }
     void setRoundedEdges(bool enabled) { roundedEdges = enabled; }
 
@@ -89,4 +92,5 @@ private:
     std::optional<Color> background;
     bool roundedEdges = false;
     std::optional<BucketStyle> bucket;
+    std::optional<ArrowStyle> arrow;
 };

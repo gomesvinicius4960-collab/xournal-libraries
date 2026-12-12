@@ -6,6 +6,9 @@
 #include "util/raii/CairoWrappers.h"
 #include "view/Repaintable.h"
 #include "view/StrokeViewHelper.h"
+#include "view/StrokeView.h"
+#include "view/View.h"
+#include "model/Stroke.h"
 
 using namespace xoj::view;
 
@@ -21,6 +24,14 @@ void ShapeToolView::draw(cairo_t* cr) const {
 
     if (pts.empty()) {
         // The input sequence has been cancelled. This view should soon be deleted
+        return;
+    }
+
+    const auto* stroke = toolHandler->getStroke();
+    if (stroke->getLineStyle().getArrowStyle()) {
+        auto preview = stroke->cloneStroke();
+        preview->setPointVector(pts);
+        StrokeView(preview.get()).draw(Context::createDefault(cr));
         return;
     }
 

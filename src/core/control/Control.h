@@ -57,6 +57,8 @@ class BaseExportJob;
 class LayerController;
 class PluginController;
 class Document;
+namespace xoj::stroke { struct Properties; }
+
 class EditSelection;
 class Element;
 class MainWindow;
@@ -368,6 +370,11 @@ public:
     void chooseStrokeOpacity();
     void configureBucketFill();
     void customizeLineDashes();
+    void editStrokeProperties();
+    void updateSelectedStroke(const std::function<void(xoj::stroke::Properties&)>& update);
+    bool autoSelectDrawing();
+    void setAutoSelectDrawing(bool enabled);
+    void selectCompletedDrawing(const PageRef& page, const Element* element);
     void setRoundedStrokeEdges(bool rounded);
     void duplicateSelection();
     void showMathSymbols();
@@ -541,6 +548,7 @@ private:
      * The autosave handler ID
      */
     guint autosaveTimeout = 0;
+    guint pendingDrawingSelection = 0;
     fs::path lastAutosaveFilename;
 
     XournalScheduler* scheduler;

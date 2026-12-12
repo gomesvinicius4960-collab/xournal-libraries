@@ -578,7 +578,10 @@ TEST(ExcalidrawImport, frameGroupsAndBindings) {
     ASSERT_TRUE(arrow);
     EXPECT_EQ(arrow->getObjectLinks().start, "A");
     EXPECT_EQ(arrow->getObjectLinks().end, "B");
-    EXPECT_EQ(arrow->getObjectLinks().endPoints, 5u);
+    EXPECT_EQ(arrow->getObjectLinks().endPoints, 1u);
+    EXPECT_EQ(arrow->getPointVector().size(), 2u);
+    ASSERT_TRUE(arrow->getLineStyle().getArrowStyle());
+    EXPECT_EQ(arrow->getLineStyle().getArrowStyle()->end, ArrowStyle::Open);
 
     auto bytes = serializeStroke(*arrow);
     ObjectInputStream input;
@@ -586,6 +589,7 @@ TEST(ExcalidrawImport, frameGroupsAndBindings) {
     Stroke restored;
     restored.readSerialized(input);
     EXPECT_EQ(restored.serializeObjectLinks(), arrow->serializeObjectLinks());
+    EXPECT_EQ(restored.getLineStyle(), arrow->getLineStyle());
 }
 
 TEST(ExcalidrawImport, librarySupportsBothVersions) {

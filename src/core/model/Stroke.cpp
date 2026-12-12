@@ -131,6 +131,16 @@ std::unique_ptr<Stroke> Stroke::cloneSection(const PathParameter& lowerBound, co
 
     s->points.emplace_back(this->getPoint(upperBound));
 
+    if (auto arrow = s->getLineStyle().getArrowStyle()) {
+        if (!s->points.front().equalsPos(points.front())) {
+            arrow->start = ArrowStyle::None;
+        }
+        if (!s->points.back().equalsPos(points.back())) {
+            arrow->end = ArrowStyle::None;
+        }
+        s->lineStyle.setArrowStyle(arrow);
+    }
+
     // Remove unused pressure value
     s->points.back().z = Point::NO_PRESSURE;
 
@@ -285,7 +295,7 @@ Point Stroke::getPoint(PathParameter parameter) const {
 auto Stroke::getPoints() const -> const Point* { return this->points.data(); }
 
 void Stroke::setPointVectorInternal(const Range* const snappingBox) {
-    if (!snappingBox || this->points.empty() || this->points.front().z != Point::NO_PRESSURE) {
+    if (!snappingBox || lineStyle.getArrowStyle() || this->points.empty() || this->points.front().z != Point::NO_PRESSURE) {
         // We cannot deduce the bounding box from the snapping box if the stroke has pressure values
         this->sizeCalculated = false;
     } else {
@@ -319,7 +329,8 @@ void Stroke::setToolType(StrokeTool type) { this->toolType = type; }
 auto Stroke::getToolType() const -> StrokeTool { return this->toolType; }
 
 void Stroke::setLineStyle(const LineStyle& style) {
-    if (lineStyle.getRoughness() != style.getRoughness() || lineStyle.getBucketStyle() != style.getBucketStyle()) {
+    if (lineStyle.getRoughness() != style.getRoughness() || lineStyle.getBucketStyle() != style.getBucketStyle() ||
+        lineStyle.getArrowStyle() != style.getArrowStyle()) {
         sizeCalculated = false;
     }
     this->lineStyle = style;
@@ -837,12 +848,13 @@ void Stroke::calcSize() const {
     if (this->points.empty()) {
         Element::boundingBox = Rectangle<double>{};
         Element::snappedBounds = Rectangle<double>{};
+        return;
     }
 
     double minSnapX = std::numeric_limits<double>::max();
-    double maxSnapX = std::numeric_limits<double>::min();
+    double maxSnapX = std::numeric_limits<double>::lowest();
     double minSnapY = std::numeric_limits<double>::max();
-    double maxSnapY = std::numeric_limits<double>::min();
+    double maxSnapY = std::numeric_limits<double>::lowest();
 
     auto halfThick = 0.0;
 
@@ -860,6 +872,10 @@ void Stroke::calcSize() const {
     halfThick += lineStyle.getRoughness();
     if (const auto& bucket = lineStyle.getBucketStyle()) {
         halfThick += bucket->borderWidth / 2;
+    }
+    if (const auto& arrow = lineStyle.getArrowStyle();
+        arrow && (arrow->start != ArrowStyle::None || arrow->end != ArrowStyle::None)) {
+        halfThick += xoj::arrow::tipSize(width, points.front().lineLengthTo(points.back()));
     }
     auto minX = minSnapX - halfThick;
     auto minY = minSnapY - halfThick;

@@ -58,8 +58,8 @@ double number(JsonObject* item, const char* key, double fallback = 0) {
     return number(member(item, key), fallback);
 }
 
-bool deleted(JsonObject* item) {
-    auto* node = member(item, "isDeleted");
+bool boolean(JsonObject* item, const char* key) {
+    auto* node = member(item, key);
     return node && JSON_NODE_HOLDS_VALUE(node) && json_node_get_value_type(node) == G_TYPE_BOOLEAN &&
            json_node_get_boolean(node);
 }
@@ -122,13 +122,17 @@ std::vector<Point> makePath(JsonObject* item, std::string_view type, double w, d
     return path;
 }
 
-void addArrowHead(std::vector<Point>& path, const Point& tip, const Point& neighbor, double width) {
-    const double angle = std::atan2(tip.y - neighbor.y, tip.x - neighbor.x);
-    const double length = std::min(std::max(8.0, width * 5), tip.lineLengthTo(neighbor) * .6);
-    for (double delta: {-.5, .5}) {
-        path.emplace_back(tip.x - length * std::cos(angle + delta), tip.y - length * std::sin(angle + delta));
-        path.push_back(tip);
-    }
+ArrowStyle::Tip arrowTip(std::string_view value) {
+    using enum ArrowStyle::Tip;
+    if (value == "arrow") return Open;
+    if (value == "triangle") return Triangle;
+    if (value == "triangle_outline") return TriangleOutline;
+    if (value == "bar") return Bar;
+    if (value == "dot" || value == "circle") return Dot;
+    if (value == "circle_outline") return Circle;
+    if (value == "diamond") return Diamond;
+    if (value == "diamond_outline") return DiamondOutline;
+    return value.empty() ? None : Open;
 }
 
 std::unique_ptr<Image> loadImage(JsonObject* item, JsonObject* files) {
@@ -240,21 +244,6 @@ bool append(Drawing& output, JsonObject* item, JsonObject* files) {
         return false;
     }
     const double width = std::clamp(number(item, "strokeWidth", 2), .1, 512.0);
-    if (type == "arrow") {
-        const auto startHead = string(item, "startArrowhead");
-        const auto endHead = string(item, "endArrowhead");
-        if (member(item, "endArrowhead") == nullptr || !endHead.empty()) {
-            const auto end = path.back();
-            const auto previous = path[path.size() - 2];
-            addArrowHead(path, end, previous, width);
-        }
-        if (!startHead.empty()) {
-            std::vector<Point> start{path.front()};
-            addArrowHead(start, path.front(), path[1], width);
-            start.insert(start.end(), path.begin() + 1, path.end());
-            path = std::move(start);
-        }
-    }
     for (auto& point: path) {
         const auto p = matrix * xoj::util::Point<double>{point.x, point.y};
         point = Point(p.x, p.y);
@@ -273,6 +262,24 @@ bool append(Drawing& output, JsonObject* item, JsonObject* files) {
         auto lineStyle = StrokeStyle::parseStyle(style == "dashed" ? "dash" : style == "dotted" ? "dot" : "plain");
         lineStyle.setRoughness(number(item, "roughness"));
         lineStyle.setOpacity(opacity);
+        if (type == "arrow") {
+            const auto route = boolean(item, "elbowed") ? ArrowStyle::Orthogonal :
+                               path.size() > 2 && object(member(item, "roundness")) ? ArrowStyle::Curved :
+                                                                                       ArrowStyle::Straight;
+            lineStyle.setArrowStyle(ArrowStyle{route, arrowTip(string(item, "startArrowhead")),
+                                               member(item, "endArrowhead") ? arrowTip(string(item, "endArrowhead")) :
+                                                                               ArrowStyle::Open});
+            if (route == ArrowStyle::Orthogonal) {
+                if (path.size() > 2) {
+                    path = xoj::arrow::roundCorners(path, 14);
+                } else {
+                    path = xoj::arrow::route(path.front(), path.back(), route, true);
+                }
+            } else if (route == ArrowStyle::Curved && path.size() > 2) {
+                std::vector<Point> waypoints(path.begin() + 1, path.end() - 1);
+                path = xoj::arrow::route(path.front(), path.back(), route, true, waypoints);
+            }
+        }
         lineStyle.setRoundedEdges(closed && object(member(item, "roundness")));
         if (closed && background.alpha > 0) {
             lineStyle.setBackground(background);
@@ -292,13 +299,13 @@ Drawing drawing(JsonArray* elements, JsonObject* files) {
         auto* element = object(json_array_get_element(elements, i));
         const auto type = string(element, "type");
         const auto id = string(element, "id");
-        if (!id.empty() && (type == "frame" || type == "magicframe") && !deleted(element)) {
+        if (!id.empty() && (type == "frame" || type == "magicframe") && !boolean(element, "isDeleted")) {
             frames.emplace(id, element);
         }
     }
     for (guint i = 0; i < count; ++i) {
         auto* element = object(json_array_get_element(elements, i));
-        if (element && deleted(element)) {
+        if (element && boolean(element, "isDeleted")) {
             continue;
         }
         const auto first = result.objects.size();
@@ -339,8 +346,6 @@ Drawing drawing(JsonArray* elements, JsonObject* files) {
             if (string(element, "type") == "arrow") {
                 links.start = string(object(member(element, "startBinding")), "elementId");
                 links.end = string(object(member(element, "endBinding")), "elementId");
-                links.startPoints = string(element, "startArrowhead").empty() ? 1 : 5;
-                links.endPoints = member(element, "endArrowhead") && string(element, "endArrowhead").empty() ? 1 : 5;
             }
             result.objects.back()->setObjectLinks(std::move(links));
         }

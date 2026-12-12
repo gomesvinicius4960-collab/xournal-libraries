@@ -1,5 +1,6 @@
 #include "BaseShapeHandler.h"
 
+#include <algorithm>
 #include <cmath>   // for pow, NAN
 #include <memory>  // for make_unique, __share...
 
@@ -39,14 +40,16 @@ void BaseShapeHandler::updateShape(bool isAltDown, bool isShiftDown, bool isCont
     std::swap(shape, this->shape);
     Range repaintRange = rg.unite(lastSnappingRange);
     lastSnappingRange = rg;
-    repaintRange.addPadding(0.5 * this->stroke->getWidth());
+    repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
+                            .5 * stroke->getWidth());
     viewPool->dispatch(xoj::view::ShapeToolView::FLAG_DIRTY_REGION, repaintRange);
 }
 
 void BaseShapeHandler::cancelStroke() {
     this->shape.clear();
     Range repaintRange = this->lastSnappingRange;
-    repaintRange.addPadding(0.5 * this->stroke->getWidth());
+    repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
+                            .5 * stroke->getWidth());
     this->viewPool->dispatchAndClear(xoj::view::ShapeToolView::FINALIZATION_REQUEST, repaintRange);
     this->lastSnappingRange = Range();
 }
@@ -105,7 +108,8 @@ void BaseShapeHandler::onButtonReleaseEvent(const PositionInputData& pos, double
     stroke->setPointVector(this->shape, &lastSnappingRange);
 
     Range repaintRange = lastSnappingRange;
-    repaintRange.addPadding(0.5 * this->stroke->getWidth());
+    repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
+                            .5 * stroke->getWidth());
     this->viewPool->dispatchAndClear(xoj::view::ShapeToolView::FINALIZATION_REQUEST, repaintRange);
 
     undo->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, stroke.get()));
@@ -116,6 +120,7 @@ void BaseShapeHandler::onButtonReleaseEvent(const PositionInputData& pos, double
     layer->addElement(std::move(stroke));
     doc->unlock();
     page->fireElementChanged(ptr);
+    control->selectCompletedDrawing(page, ptr);
 
     control->getCursor()->updateCursor();
 }

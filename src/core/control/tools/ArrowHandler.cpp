@@ -1,15 +1,85 @@
 #include "ArrowHandler.h"
 
-#include <algorithm>  // for minmax_element
-#include <cmath>      // for cos, sin, atan2, M_PI
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <span>
+#include <mutex>
 
-#include "control/Control.h"                       // for Control
-#include "control/ToolHandler.h"                   // for ToolHandler
-#include "control/tools/BaseShapeHandler.h"        // for BaseShapeHandler
-#include "control/tools/SnapToGridInputHandler.h"  // for SnapToGridInputHan...
-#include "gui/inputdevices/PositionInputData.h"    // for PositionInputData
-#include "model/Point.h"                           // for Point
-#include "util/Range.h"                            // for Range
+#include "control/Control.h"
+#include "control/ToolHandler.h"
+#include "gui/inputdevices/PositionInputData.h"
+#include "model/Document.h"
+#include "model/Layer.h"
+#include "model/Stroke.h"
+#include "model/XojPage.h"
+
+namespace {
+struct Anchor {
+    Point point;
+    Element* target = nullptr;
+    bool horizontal = false;
+};
+
+Anchor snapToObject(Layer* layer, Point point) {
+    Anchor anchor{point};
+    double closest = 12;
+    for (auto& object: layer->getElements()) {
+        const auto bounds = object->getSnappedBounds();
+        if (bounds.width <= 0 || bounds.height <= 0) {
+            continue;
+        }
+        const std::array<Point, 5> rectangle{{{bounds.x, bounds.y}, {bounds.x + bounds.width, bounds.y},
+                                               {bounds.x + bounds.width, bounds.y + bounds.height},
+                                               {bounds.x, bounds.y + bounds.height}, {bounds.x, bounds.y}}};
+        std::span<const Point> outline(rectangle);
+        if (const auto* s = dynamic_cast<const Stroke*>(object.get())) {
+            const auto& points = s->getPointVector();
+            if (points.size() < 4 || !points.front().equalsPos(points.back())) {
+                continue;
+            }
+            outline = points;
+        }
+        const double centerX = bounds.x + bounds.width / 2;
+        const double centerY = bounds.y + bounds.height / 2;
+        for (size_t i = 1; i < outline.size(); ++i) {
+            const auto& a = outline[i - 1];
+            const auto& b = outline[i];
+            const double dx = b.x - a.x;
+            const double dy = b.y - a.y;
+            const double length = std::hypot(dx, dy);
+            if (length <= 0) {
+                continue;
+            }
+            const double t = std::clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (length * length),
+                                        0.0, 1.0);
+            const Point projected(a.x + t * dx, a.y + t * dy);
+            const double distance = point.lineLengthTo(projected);
+            if (distance >= closest) {
+                continue;
+            }
+            const double direction = (projected.x - centerX) * dy - (projected.y - centerY) * dx < 0 ? -1 : 1;
+            closest = distance;
+            anchor = {{projected.x + direction * 3 * dy / length, projected.y - direction * 3 * dx / length},
+                      object.get(), std::abs(dy) >= std::abs(dx)};
+        }
+    }
+    return anchor;
+}
+
+std::string ensureId(Element* target) {
+    if (!target) {
+        return {};
+    }
+    auto links = target->getObjectLinks();
+    if (links.id.empty()) {
+        const std::unique_ptr<gchar, decltype(&g_free)> id(g_uuid_string_random(), &g_free);
+        links.id = id.get();
+        target->setObjectLinks(links);
+    }
+    return links.id;
+}
+}  // namespace
 
 ArrowHandler::ArrowHandler(Control* control, const PageRef& page, bool doubleEnded):
         BaseShapeHandler(control, page), doubleEnded(doubleEnded) {}
@@ -18,70 +88,44 @@ ArrowHandler::~ArrowHandler() = default;
 
 auto ArrowHandler::createShape(bool isAltDown, bool isShiftDown, bool isControlDown)
         -> std::pair<std::vector<Point>, Range> {
-    Point c = snappingHandler.snap(this->currPoint, this->startPoint, isAltDown);
-    const double lineLength = std::hypot(c.x - this->startPoint.x, c.y - this->startPoint.y);
-    const double thickness = control->getToolHandler()->getThickness();
-    const double slimness = lineLength / thickness;
-
-    // We've now computed the line points for the arrow
-    // so we just have to build the head:
-    // arrowDist is the distance between the line's and the arrow's tips
-    // delta is the angle between each arrow leg and the line
-
-    // an appropriate opening angle 2*delta is Pi/3 radians for an arrow shape
-    double delta = M_PI / 6.0;
-    // We use different slimness regimes for proper sizing:
-    const double THICK1 = 7, THICK3 = 1.6;
-    const double LENGTH2 = 0.4, LENGTH4 = (doubleEnded ? 0.5 : 0.8);
-    // set up the size of the arrow head to be THICK1 x the thickness of the line
-    double arrowDist = thickness * THICK1;
-    // but not too large compared to the line length
-    if (slimness >= THICK1 / LENGTH2) {
-        // arrow head is not too long compared to the line length (regime 1)
-    } else if (slimness >= THICK3 / LENGTH2) {
-        // arrow head is not too short compared to the thickness (regime 2)
-        arrowDist = lineLength * LENGTH2;
-    } else if (slimness >= THICK3 / LENGTH4) {
-        // arrow head is not too thick compared to the line length (regime 3)
-        arrowDist = thickness * THICK3;
-        // help visibility by widening the angle
-        delta = (1 + (slimness - THICK3 / LENGTH2) / (THICK3 / LENGTH4 - THICK3 / LENGTH2)) *  M_PI / 6.0;
-        // which allows to shorten the tips and keep the horizonzal distance
-        arrowDist *= sin(M_PI / 6.0) / sin(delta);
-    } else {
-        // shrinking down gracefully (regime 4)
-        arrowDist = lineLength * LENGTH4;
-        delta = M_PI / 3.0;
-        arrowDist *= sin(M_PI / 6.0) / sin(M_PI / 3.0);
+    auto style = stroke->getLineStyle();
+    auto arrow = control->getToolHandler()->getLineStyle().getArrowStyle().value_or(ArrowStyle{});
+    if (doubleEnded && arrow.start == ArrowStyle::None) {
+        arrow.start = arrow.end == ArrowStyle::None ? ArrowStyle::Triangle : arrow.end;
     }
-
-    const double angle = atan2(c.y - this->startPoint.y, c.x - this->startPoint.x);
-
-    std::pair<std::vector<Point>, Range> res; // members initialised below
-    std::vector<Point>& shape = res.first;
-
-    shape.reserve(doubleEnded ? 10 : 6);
-
-    shape.emplace_back(this->startPoint);
-
-    if (doubleEnded) {
-        shape.emplace_back(startPoint.x + arrowDist * cos(angle + delta),
-                           startPoint.y + arrowDist * sin(angle + delta));
-        shape.emplace_back(startPoint);
-        shape.emplace_back(startPoint.x + arrowDist * cos(angle - delta),
-                           startPoint.y + arrowDist * sin(angle - delta));
-        shape.emplace_back(startPoint);
+    if (isShiftDown || isControlDown) {
+        arrow.route = isShiftDown ? ArrowStyle::Orthogonal : ArrowStyle::Curved;
     }
+    style.setArrowStyle(arrow);
+    style.setBackground(std::nullopt);
+    stroke->setLineStyle(style);
+    stroke->setFill(-1);
 
-    shape.emplace_back(c);
-    shape.emplace_back(c.x - arrowDist * cos(angle + delta), c.y - arrowDist * sin(angle + delta));
-    shape.emplace_back(c);
-    shape.emplace_back(c.x - arrowDist * cos(angle - delta), c.y - arrowDist * sin(angle - delta));
-    shape.emplace_back(c);
+    const auto finish = snappingHandler.snap(currPoint, startPoint, isAltDown);
+    auto* layer = page->getSelectedLayer();
+    const auto start = isAltDown ? Anchor{startPoint} : snapToObject(layer, startPoint);
+    const auto end = isAltDown ? Anchor{finish} : snapToObject(layer, finish);
+    startTarget = start.target;
+    endTarget = end.target;
+    const bool horizontal = start.target ? start.horizontal :
+                            std::abs(end.point.x - start.point.x) >= std::abs(end.point.y - start.point.y);
+    const auto horizontalLast = end.target ? std::optional<bool>(end.horizontal) : std::nullopt;
+    auto points = xoj::arrow::route(start.point, end.point, arrow.route, horizontal, {}, horizontalLast);
 
-    auto [minX, maxX] = std::minmax_element(shape.begin(), shape.end(), [](auto& p, auto& q) { return p.x < q.x; });
-    auto [minY, maxY] = std::minmax_element(shape.begin(), shape.end(), [](auto& p, auto& q) { return p.y < q.y; });
-    res.second = Range(minX->x, minY->y, maxX->x, maxY->y);
+    Range bounds;
+    for (const auto& point: points) {
+        bounds.addPoint(point.x, point.y);
+    }
+    return {std::move(points), bounds};
+}
 
-    return res;
+void ArrowHandler::onButtonReleaseEvent(const PositionInputData& pos, double zoom) {
+    if (shape.size() >= 2 && !shape.front().equalsPos(shape.back())) {
+        const std::lock_guard lock(*control->getDocument());
+        auto links = stroke->getObjectLinks();
+        links.start = ensureId(startTarget);
+        links.end = ensureId(endTarget);
+        stroke->setObjectLinks(std::move(links));
+    }
+    BaseShapeHandler::onButtonReleaseEvent(pos, zoom);
 }

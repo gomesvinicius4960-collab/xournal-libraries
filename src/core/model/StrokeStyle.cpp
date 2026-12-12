@@ -40,6 +40,24 @@ auto formatStyle(const std::vector<double>& dashes) -> std::string {
 }  // namespace
 
 auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
+    if (style.starts_with("arrow:")) {
+        auto input = serdes_stream<std::istringstream>(style.substr(6));
+        int route, start, end;
+        if (!(input >> route >> start >> end) || route < ArrowStyle::Straight || route > ArrowStyle::Orthogonal ||
+            start < ArrowStyle::None || start > ArrowStyle::DiamondOutline ||
+            end < ArrowStyle::None || end > ArrowStyle::DiamondOutline) {
+            return {};
+        }
+        std::string appearance;
+        std::getline(input >> std::ws, appearance);
+        if (appearance.find("arrow:") != std::string::npos) {
+            return {};
+        }
+        auto result = parseStyle(appearance);
+        result.setArrowStyle(ArrowStyle{static_cast<ArrowStyle::Route>(route),
+                                        static_cast<ArrowStyle::Tip>(start), static_cast<ArrowStyle::Tip>(end)});
+        return result;
+    }
     if (style.starts_with("bucket:")) {
         auto stream = serdes_stream<std::istringstream>(style.substr(7));
         int pattern;
@@ -128,6 +146,13 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
 }
 
 auto StrokeStyle::formatStyle(const LineStyle& style, bool includeAppearance) -> std::string {
+    if (includeAppearance && style.getArrowStyle()) {
+        auto plain = style;
+        plain.setArrowStyle(std::nullopt);
+        const auto& arrow = *style.getArrowStyle();
+        return "arrow:" + std::to_string(arrow.route) + ' ' + std::to_string(arrow.start) + ' ' +
+               std::to_string(arrow.end) + ' ' + formatStyle(plain, true);
+    }
     if (includeAppearance && style.getBucketStyle()) {
         const auto& paint = *style.getBucketStyle();
         auto stream = serdes_stream<std::ostringstream>();

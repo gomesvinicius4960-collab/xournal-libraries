@@ -16,17 +16,17 @@ LineStyle::LineStyle() = default;
 LineStyle::~LineStyle() = default;
 
 auto LineStyle::operator==(const LineStyle& rhs) const -> bool { return dashes == rhs.dashes && roughness == rhs.roughness && roughnessSpacing == rhs.roughnessSpacing &&
-           opacity == rhs.opacity && background == rhs.background && roundedEdges == rhs.roundedEdges && bucket == rhs.bucket; }
+           opacity == rhs.opacity && background == rhs.background && roundedEdges == rhs.roundedEdges && bucket == rhs.bucket && arrow == rhs.arrow; }
 
 void LineStyle::serialize(ObjectOutputStream& out) const {
     out.writeObject("LineStyle");
 
     out.writeData(this->dashes);
-    if (roughness > 0 || opacity != 1 || background || roundedEdges || bucket) {
+    if (roughness > 0 || opacity != 1 || background || roundedEdges || bucket || arrow) {
         out.writeDouble(roughness);
         out.writeDouble(roughnessSpacing);
         out.writeDouble(opacity);
-        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0));
+        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0) | (arrow ? 8 : 0));
         if (background) {
             out.writeUInt(static_cast<uint32_t>(*background));
         }
@@ -38,6 +38,11 @@ void LineStyle::serialize(ObjectOutputStream& out) const {
             out.writeDouble(bucket->borderWidth);
             out.writeUInt(uint32_t(bucket->borderColor));
             out.writeInt(bucket->activeLayerOnly);
+        }
+        if (arrow) {
+            out.writeInt(arrow->route);
+            out.writeInt(arrow->start);
+            out.writeInt(arrow->end);
         }
     }
 
@@ -62,6 +67,15 @@ void LineStyle::readSerialized(ObjectInputStream& in) {
         const auto pattern = std::clamp(in.readInt(), int(BucketStyle::Solid), int(BucketStyle::Dots));
         setBucketStyle({static_cast<BucketStyle::Pattern>(pattern), in.readDouble(), in.readDouble(), in.readDouble(),
                         in.readDouble(), Color(in.readUInt()), in.readInt() != 0});
+    }
+
+    arrow.reset();
+    if (flags & 8) {
+        const auto route = std::clamp(in.readInt(), int(ArrowStyle::Straight), int(ArrowStyle::Orthogonal));
+        const auto start = std::clamp(in.readInt(), int(ArrowStyle::None), int(ArrowStyle::DiamondOutline));
+        const auto end = std::clamp(in.readInt(), int(ArrowStyle::None), int(ArrowStyle::DiamondOutline));
+        arrow = ArrowStyle{static_cast<ArrowStyle::Route>(route), static_cast<ArrowStyle::Tip>(start),
+                           static_cast<ArrowStyle::Tip>(end)};
     }
 
     in.endObject();

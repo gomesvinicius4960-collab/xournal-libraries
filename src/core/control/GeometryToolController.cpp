@@ -75,6 +75,7 @@ void GeometryToolController::markOrigin() {
 
     const Rectangle<double>& rect = ptr->getBoundingBox();
     view->rerenderRect(rect.x, rect.y, rect.width, rect.height);
+    control->selectCompletedDrawing(page, ptr);
 }
 
 void GeometryToolController::addStrokeToLayer() {
@@ -94,6 +95,7 @@ void GeometryToolController::addStrokeToLayer() {
     const Rectangle<double>& rect = ptr->getBoundingBox();
     view->rerenderRect(rect.x, rect.y, rect.width, rect.height);
     geometryTool->setStroke(nullptr);
+    control->selectCompletedDrawing(page, ptr);
     xournal->getCursor()->updateCursor();
 }
 

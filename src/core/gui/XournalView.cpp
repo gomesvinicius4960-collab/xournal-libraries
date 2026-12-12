@@ -636,6 +636,9 @@ void XournalView::clearSelection() {
 
     getCursor()->setMouseSelectionType(CURSOR_SELECTION_NONE);
     control->getToolHandler()->setSelectionEditTools(false, false, false, false);
+    if (auto* window = control->getWindow()) {
+        window->updateSelectionProperties(nullptr);
+    }
 }
 
 void XournalView::deleteSelection(EditSelection* sel) {
@@ -699,6 +702,9 @@ void XournalView::setSelection(EditSelection* selection) {
     }
 
     control->getToolHandler()->setSelectionEditTools(canChangeColor, canChangeSize, canChangeFill, canChangeLineStyle);
+    if (auto* window = control->getWindow()) {
+        window->updateSelectionProperties(selection);
+    }
 
     repaintSelection();
 }

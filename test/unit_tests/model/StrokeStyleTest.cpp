@@ -59,3 +59,32 @@ TEST(StrokeStyle, bucketSettingsRoundTripWithCustomDashes) {
     const auto restored = StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true));
     EXPECT_EQ(restored, style);
 }
+
+TEST(StrokeStyle, connectorAppearanceRoundTrips) {
+    auto style = StrokeStyle::parseStyle("dash");
+    style.setRoughness(1.25);
+    style.setOpacity(.7);
+    style.setArrowStyle(ArrowStyle{ArrowStyle::Orthogonal, ArrowStyle::Circle, ArrowStyle::Triangle});
+    EXPECT_EQ(StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true)), style);
+    EXPECT_EQ(StrokeStyle::formatStyle(style), "dash");
+    EXPECT_FALSE(StrokeStyle::parseStyle("arrow:9 0 2 plain").getArrowStyle());
+}
+
+TEST(StrokeStyle, orthogonalConnectorKeepsEndpointsAndStraightApproaches) {
+    const Point start(10, 20);
+    const Point end(130, 90);
+    const auto path = xoj::arrow::route(start, end, ArrowStyle::Orthogonal, true);
+    ASSERT_GT(path.size(), 4u);
+    EXPECT_EQ(path.front(), start);
+    EXPECT_EQ(path.back(), end);
+    EXPECT_EQ(path[1].y, start.y);
+    EXPECT_EQ(path[path.size() - 2].y, end.y);
+    const auto mixed = xoj::arrow::route(start, end, ArrowStyle::Orthogonal, false, {}, true);
+    ASSERT_GT(mixed.size(), 4u);
+    EXPECT_EQ(mixed[1].x, start.x);
+    EXPECT_EQ(mixed[mixed.size() - 2].y, end.y);
+    const auto curve = xoj::arrow::route(start, end, ArrowStyle::Curved, true);
+    ASSERT_GT(curve.size(), 2u);
+    EXPECT_EQ(curve.front(), start);
+    EXPECT_EQ(curve.back(), end);
+}

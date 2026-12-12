@@ -161,7 +161,7 @@ void SaveHandler::visitStrokeExtended(XmlPointNode* stroke, const Stroke* s) {
 
     const auto& lineStyle = s->getLineStyle();
     if (lineStyle.hasDashes() || lineStyle.getRoughness() > 0 || lineStyle.getOpacity() != 1 ||
-        lineStyle.getBackground() || lineStyle.hasRoundedEdges() || lineStyle.getBucketStyle()) {
+        lineStyle.getBackground() || lineStyle.hasRoundedEdges() || lineStyle.getBucketStyle() || lineStyle.getArrowStyle()) {
         stroke->setAttrib(xoj::xml_attrs::STYLE_STR, StrokeStyle::formatStyle(s->getLineStyle(), true));
     }
 }

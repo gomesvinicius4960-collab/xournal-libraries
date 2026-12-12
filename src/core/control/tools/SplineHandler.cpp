@@ -286,6 +286,7 @@ void SplineHandler::finalizeSpline() {
     // Wait until this finishes before releasing `stroke`, so that PageView::elementChanged does not needlessly rerender
     // the stroke
     this->page->fireElementChanged(ptr);
+    control->selectCompletedDrawing(page, ptr);
 
     control->getCursor()->updateCursor();
 }

@@ -133,6 +133,8 @@ constexpr const char* ACTION_NAMES[] = {  // Action to string conversion map
         "stroke-edges",
         "configure-bucket-fill",
         "customize-line-dashes",
+        "edit-stroke-properties",
+        "auto-select-drawing",
         "insert-math-symbols",
         "text-to-strokes",
         "text-to-image",

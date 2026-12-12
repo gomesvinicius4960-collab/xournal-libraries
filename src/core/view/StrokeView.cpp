@@ -24,6 +24,57 @@ using namespace xoj::view;
 
 StrokeView::StrokeView(const Stroke* s): s(s) {}
 
+static void drawArrowTip(cairo_t* cr, ArrowStyle::Tip kind, const Point& tip,
+                         const Point& neighbor, double width, double length) {
+    if (kind == ArrowStyle::None || length <= 0 || tip.equalsPos(neighbor)) {
+        return;
+    }
+    xoj::util::CairoSaveGuard guard(cr);
+    cairo_translate(cr, tip.x, tip.y);
+    cairo_rotate(cr, std::atan2(tip.y - neighbor.y, tip.x - neighbor.x));
+    cairo_set_dash(cr, nullptr, 0, 0);
+    cairo_set_line_width(cr, width);
+    const double half = length * .44;
+    cairo_new_path(cr);
+    switch (kind) {
+        case ArrowStyle::None:
+            return;
+        case ArrowStyle::Bar:
+            cairo_move_to(cr, 0, -half);
+            cairo_line_to(cr, 0, half);
+            break;
+        case ArrowStyle::Dot:
+        case ArrowStyle::Circle:
+            cairo_arc(cr, -half, 0, half, 0, 2 * std::numbers::pi);
+            break;
+        case ArrowStyle::Open:
+            cairo_move_to(cr, -length, -half);
+            cairo_line_to(cr, 0, 0);
+            cairo_line_to(cr, -length, half);
+            break;
+        case ArrowStyle::Triangle:
+        case ArrowStyle::TriangleOutline:
+        case ArrowStyle::Diamond:
+        case ArrowStyle::DiamondOutline:
+            cairo_move_to(cr, 0, 0);
+            if (kind == ArrowStyle::Diamond || kind == ArrowStyle::DiamondOutline) {
+                cairo_line_to(cr, -length / 2, -half);
+                cairo_line_to(cr, -length, 0);
+                cairo_line_to(cr, -length / 2, half);
+            } else {
+                cairo_line_to(cr, -length, -half);
+                cairo_line_to(cr, -length, half);
+            }
+            cairo_close_path(cr);
+            break;
+    }
+    if (kind == ArrowStyle::Triangle || kind == ArrowStyle::Dot || kind == ArrowStyle::Diamond) {
+        cairo_fill(cr);
+    } else {
+        cairo_stroke(cr);
+    }
+}
+
 static std::vector<Point> roundedPolygon(const std::vector<Point>& points) {
     if (points.size() < 4 || points.size() > 12 || !points.front().equalsPos(points.back()) ||
         points.front().z != Point::NO_PRESSURE) {
@@ -299,6 +350,20 @@ void StrokeView::draw(const Context& ctx) const {
         StrokeViewHelper::drawWithPressure(cr, points, s->getLineStyle());
     } else {
         StrokeViewHelper::drawNoPressure(cr, points, s->getWidth(), s->getLineStyle());
+    }
+
+    const auto& axis = s->getPointVector();
+    if (const auto& arrow = style.getArrowStyle(); arrow && axis.size() >= 2 && s->getWidth() > 0 &&
+        !(s->getErasable() && ctx.showCurrentEdition)) {
+        const double length = xoj::arrow::tipSize(s->getWidth(), axis.front().lineLengthTo(axis.back()));
+        auto start = std::find_if(std::next(axis.begin()), axis.end(),
+                                  [&](const Point& p) { return !p.equalsPos(axis.front()); });
+        auto end = std::find_if(std::next(axis.rbegin()), axis.rend(),
+                                [&](const Point& p) { return !p.equalsPos(axis.back()); });
+        if (start != axis.end() && end != axis.rend()) {
+            drawArrowTip(cr, arrow->start, axis.front(), *start, s->getWidth(), length);
+            drawArrowTip(cr, arrow->end, axis.back(), *end, s->getWidth(), length);
+        }
     }
 
     if (useMask) {

@@ -699,6 +699,15 @@
      <attribute name="accel">&lt;Ctrl&gt;&lt;Alt&gt;b</attribute>
     </item>
     <item>
+     <attribute name="label" translatable="yes">Select drawing when finished</attribute>
+     <attribute name="action">win.auto-select-drawing</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Stroke and arrow properties</attribute>
+     <attribute name="action">win.edit-stroke-properties</attribute>
+     <attribute name="accel">&lt;Ctrl&gt;Return</attribute>
+    </item>
+    <item>
      <attribute name="label" translatable="yes">Customize Line Pattern</attribute>
      <attribute name="action">win.customize-line-dashes</attribute>
     </item>

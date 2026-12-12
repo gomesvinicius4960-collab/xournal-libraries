@@ -213,4 +213,5 @@ void xoj::tool::fillBoundedRegion(Control* control, const PageRef& page, xoj::ut
 
     control->getUndoRedoHandler()->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, inserted));
     page->fireElementChanged(inserted);
+    control->selectCompletedDrawing(page, inserted);
 }

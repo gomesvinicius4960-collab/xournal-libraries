@@ -66,6 +66,7 @@
 #include "gui/dialog/SettingsDialog.h"                           // for Sett...
 #include "gui/dialog/ToolbarManageDialog.h"                      // for Tool...
 #include "gui/dialog/XojOpenDlg.h"                               // for XojO...
+#include "gui/dialog/StrokeProperties.h"
 #include "gui/dialog/XojSaveDlg.h"                               // for XojS...
 #include "gui/dialog/toolbarCustomize/ToolbarDragDropHandler.h"  // for Tool...
 #include "gui/inputdevices/CompassInputHandler.h"                // for Comp...
@@ -189,6 +190,9 @@ Control::Control(GApplication* gtkApp, GladeSearchpath* gladeSearchPath): gtkApp
 }
 
 Control::~Control() {
+    if (pendingDrawingSelection) {
+        g_source_remove(pendingDrawingSelection);
+    }
     g_source_remove(this->changeTimout);
     this->enableAutosave(false);
 
@@ -647,6 +651,12 @@ void Control::customizeToolbars() {
 }
 
 void Control::setToolDrawingType(DrawingType type) {
+    if (type != DRAWING_TYPE_DEFAULT && isSelectToolType(toolHandler->getToolType())) {
+        clearSelection();
+        toolHandler->getTool(TOOL_PEN).setDrawingType(type);
+        selectTool(TOOL_PEN);
+        return;
+    }
     if (this->toolHandler->getDrawingType() != type) {
 
         if (this->toolHandler->getDrawingType() == DRAWING_TYPE_SPLINE) {
@@ -1213,15 +1223,16 @@ void Control::toolChanged() {
 
     this->actionDB->setActionState(Action::SELECT_TOOL, type);
 
-    this->actionDB->enableAction(Action::TOOL_DRAW_LINE, toolHandler->hasCapability(TOOL_CAP_RULER));
-    this->actionDB->enableAction(Action::TOOL_DRAW_RECTANGLE, toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
-    this->actionDB->enableAction(Action::TOOL_DRAW_DIAMOND, toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
-    this->actionDB->enableAction(Action::TOOL_DRAW_ELLIPSE, toolHandler->hasCapability(TOOL_CAP_ELLIPSE));
-    this->actionDB->enableAction(Action::TOOL_DRAW_ARROW, toolHandler->hasCapability(TOOL_CAP_ARROW));
-    this->actionDB->enableAction(Action::TOOL_DRAW_DOUBLE_ARROW, toolHandler->hasCapability(TOOL_CAP_DOUBLE_ARROW));
-    this->actionDB->enableAction(Action::TOOL_DRAW_COORDINATE_SYSTEM, toolHandler->hasCapability(TOOL_CAP_ARROW));
-    this->actionDB->enableAction(Action::TOOL_DRAW_SPLINE, toolHandler->hasCapability(TOOL_CAP_SPLINE));
-    this->actionDB->enableAction(Action::TOOL_DRAW_SHAPE_RECOGNIZER, toolHandler->hasCapability(TOOL_CAP_RECOGNIZER));
+    const bool selecting = isSelectToolType(type);
+    this->actionDB->enableAction(Action::TOOL_DRAW_LINE, selecting || toolHandler->hasCapability(TOOL_CAP_RULER));
+    this->actionDB->enableAction(Action::TOOL_DRAW_RECTANGLE, selecting || toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
+    this->actionDB->enableAction(Action::TOOL_DRAW_DIAMOND, selecting || toolHandler->hasCapability(TOOL_CAP_RECTANGLE));
+    this->actionDB->enableAction(Action::TOOL_DRAW_ELLIPSE, selecting || toolHandler->hasCapability(TOOL_CAP_ELLIPSE));
+    this->actionDB->enableAction(Action::TOOL_DRAW_ARROW, selecting || toolHandler->hasCapability(TOOL_CAP_ARROW));
+    this->actionDB->enableAction(Action::TOOL_DRAW_DOUBLE_ARROW, selecting || toolHandler->hasCapability(TOOL_CAP_DOUBLE_ARROW));
+    this->actionDB->enableAction(Action::TOOL_DRAW_COORDINATE_SYSTEM, selecting || toolHandler->hasCapability(TOOL_CAP_ARROW));
+    this->actionDB->enableAction(Action::TOOL_DRAW_SPLINE, selecting || toolHandler->hasCapability(TOOL_CAP_SPLINE));
+    this->actionDB->enableAction(Action::TOOL_DRAW_SHAPE_RECOGNIZER, selecting || toolHandler->hasCapability(TOOL_CAP_RECOGNIZER));
 
     DrawingType dt = toolHandler->getDrawingType();
     this->actionDB->setActionState(Action::TOOL_DRAW_LINE, dt == DRAWING_TYPE_LINE);
@@ -2877,6 +2888,246 @@ void Control::chooseStrokeBackground() {
     }
     toolHandler->getTool(TOOL_PEN).setLineStyle(style);
     toolLineStyleChanged();
+}
+
+namespace {
+using xoj::stroke::Properties;
+
+Properties strokeProperties(const Stroke& stroke) {
+    return {stroke.getLineStyle(), stroke.getColor(), stroke.getWidth(), stroke.getPointVector()};
+}
+
+// Older arrows used the same tip point three times to draw each open head.
+void recognizeLegacyArrow(Properties& properties) {
+    auto& points = properties.points;
+    if (properties.style.getArrowStyle() || (points.size() != 6 && points.size() != 10)) {
+        return;
+    }
+    const auto& end = points.back();
+    const bool doubleEnded = points.size() == 10;
+    const auto& start = points.front();
+    if (!end.equalsPos(points[points.size() - 3]) || !end.equalsPos(points[points.size() - 5]) ||
+        (doubleEnded && (!start.equalsPos(points[2]) || !start.equalsPos(points[4]))) || start.equalsPos(end)) {
+        return;
+    }
+    properties.style.setArrowStyle(ArrowStyle{ArrowStyle::Straight,
+                                               doubleEnded ? ArrowStyle::Open : ArrowStyle::None, ArrowStyle::Open});
+    points = {start, end};
+}
+
+class StrokePropertiesUndo final: public UndoAction {
+public:
+    StrokePropertiesUndo(PageRef target, Stroke* stroke, Properties previous, Element::ObjectLinks links):
+            UndoAction("StrokePropertiesUndo"), stroke(stroke), other(std::move(previous)), otherLinks(std::move(links)) {
+        page = std::move(target);
+    }
+
+    bool undo(Control* control) override { return swap(control); }
+    bool redo(Control* control) override { return swap(control); }
+    std::string getText() override { return _("Change stroke and arrow properties"); }
+
+    static void apply(Stroke& stroke, const Properties& properties, const Element::ObjectLinks& links) {
+        stroke.setPointVector(properties.points);
+        stroke.setWidth(properties.width);
+        stroke.setColor(properties.color);
+        stroke.setLineStyle(properties.style);
+        stroke.setObjectLinks(links);
+    }
+
+private:
+    bool swap(Control* control) {
+        Range redraw;
+        {
+            const std::lock_guard lock(*control->getDocument());
+            redraw = Range(stroke->getBoundingBox());
+            auto previous = strokeProperties(*stroke);
+            auto links = stroke->getObjectLinks();
+            apply(*stroke, other, otherLinks);
+            other = std::move(previous);
+            otherLinks = std::move(links);
+            redraw = redraw.unite(Range(stroke->getBoundingBox()));
+        }
+        page->fireRangeChanged(redraw);
+        return true;
+    }
+
+    Stroke* stroke;
+    Properties other;
+    Element::ObjectLinks otherLinks;
+};
+}  // namespace
+
+bool Control::autoSelectDrawing() {
+    bool enabled = true;
+    settings->getCustomElement("drawing").getBool("autoSelect", enabled);
+    return enabled;
+}
+
+void Control::setAutoSelectDrawing(bool enabled) {
+    settings->getCustomElement("drawing").setBool("autoSelect", enabled);
+}
+
+void Control::selectCompletedDrawing(const PageRef& page, const Element* element) {
+    if (!win || !autoSelectDrawing()) {
+        return;
+    }
+    if (pendingDrawingSelection) {
+        g_source_remove(pendingDrawingSelection);
+    }
+    struct PendingSelection {
+        Control* control;
+        PageRef page;
+        const Element* element;
+        ToolType tool;
+        DrawingType drawingType;
+    };
+    // A tool change can finalize input handlers, including the spline that called this.
+    // Defer it until the release or finalization event has returned.
+    pendingDrawingSelection = g_idle_add_full(
+            G_PRIORITY_DEFAULT_IDLE,
+            +[](gpointer data) -> gboolean {
+                const auto& pending = *static_cast<PendingSelection*>(data);
+                auto* ctrl = pending.control;
+                ctrl->pendingDrawingSelection = 0;
+                if (!ctrl->win || !ctrl->autoSelectDrawing() || ctrl->toolHandler->getToolType() != pending.tool ||
+                    ctrl->toolHandler->getDrawingType() != pending.drawingType) {
+                    return G_SOURCE_REMOVE;
+                }
+                auto* journal = ctrl->win->getXournal();
+                auto* view = journal->getViewFor(ctrl->getCurrentPageNo());
+                if (view && view->getPage() == pending.page && !journal->getSelection() &&
+                    pending.page->getSelectedLayer()->indexOf(pending.element) != Element::InvalidIndex) {
+                    ctrl->selectTool(TOOL_SELECT_OBJECT);
+                    journal->setSelection(SelectionFactory::createFromElementOnActiveLayer(
+                                                  ctrl, pending.page, view, pending.element).release());
+                }
+                return G_SOURCE_REMOVE;
+            },
+            new PendingSelection{this, page, element, toolHandler->getToolType(), toolHandler->getDrawingType()},
+            +[](gpointer data) { delete static_cast<PendingSelection*>(data); });
+}
+
+static void commitStrokeProperties(Control* control, Stroke& stroke, const PageRef& page, Properties updated) {
+    auto previous = strokeProperties(stroke);
+    auto previousLinks = stroke.getObjectLinks();
+    auto links = previousLinks;
+    if (updated.style.getArrowStyle() && updated.points.size() >= 2 && previous.points.size() >= 2) {
+        if (!updated.points.front().equalsPos(previous.points.front())) {
+            links.start.clear();
+        }
+        if (!updated.points.back().equalsPos(previous.points.back())) {
+            links.end.clear();
+        }
+        links.startPoints = links.endPoints = 1;
+    } else if (stroke.hasPressure() && previous.width > 0 && updated.width != previous.width) {
+        for (auto& point: updated.points) {
+            if (point.z != Point::NO_PRESSURE) {
+                point.z *= updated.width / previous.width;
+            }
+        }
+    }
+    if (updated.style == previous.style && updated.color == previous.color &&
+        updated.width == previous.width && updated.points == previous.points) {
+        return;
+    }
+    Range redraw;
+    {
+        const std::lock_guard lock(*control->getDocument());
+        redraw = Range(stroke.getBoundingBox());
+        StrokePropertiesUndo::apply(stroke, updated, links);
+        redraw = redraw.unite(Range(stroke.getBoundingBox()));
+    }
+    control->getUndoRedoHandler()->addUndoAction(
+            std::make_unique<StrokePropertiesUndo>(page, &stroke, std::move(previous), std::move(previousLinks)));
+    page->fireRangeChanged(redraw);
+}
+
+void Control::updateSelectedStroke(const std::function<void(Properties&)>& update) {
+    auto* journal = win->getXournal();
+    auto* selection = journal->getSelection();
+    if (!selection || !selection->getView()) {
+        return;
+    }
+    const auto items = selection->getElementsView();
+    const auto* selected = items.size() == 1 ? dynamic_cast<const Stroke*>(*items.begin()) : nullptr;
+    if (!selected) {
+        return;
+    }
+    auto* view = selection->getView();
+    const auto page = view->getPage();
+    auto* layer = page->getSelectedLayer();
+    journal->clearSelection();
+    const auto index = layer->indexOf(selected);
+    if (index == Element::InvalidIndex) {
+        return;
+    }
+    auto* stroke = static_cast<Stroke*>(layer->getElements()[index].get());
+    auto properties = strokeProperties(*stroke);
+    update(properties);
+    commitStrokeProperties(this, *stroke, page, std::move(properties));
+    journal->setSelection(SelectionFactory::createFromElementOnActiveLayer(this, page, view, stroke, index).release());
+}
+
+void Control::editStrokeProperties() {
+    auto* view = win->getXournal();
+    auto& pen = toolHandler->getTool(TOOL_PEN);
+    Properties initial{pen.getLineStyle(), pen.getColor(),
+                       pen.getThickness(pen.getSize()), {}};
+    const auto drawingType = pen.getDrawingType();
+    if (drawingType == DRAWING_TYPE_ARROW || drawingType == DRAWING_TYPE_DOUBLE_ARROW) {
+        if (!initial.style.getArrowStyle()) {
+            initial.style.setArrowStyle(ArrowStyle{});
+        }
+    } else {
+        initial.style.setArrowStyle(std::nullopt);
+    }
+
+    Stroke* stroke = nullptr;
+    PageRef page;
+    Layer* layer = nullptr;
+    if (auto* selection = view->getSelection()) {
+        const auto items = selection->getElementsView();
+        const auto* selected = items.size() == 1 ? dynamic_cast<const Stroke*>(*items.begin()) : nullptr;
+        if (!selected) {
+            XojMsgBox::showErrorToUser(getGtkWindow(), _("Select one stroke or arrow to edit."));
+            return;
+        }
+        page = selection->getView()->getPage();
+        layer = page->getSelectedLayer();
+        clearSelectionEndText();
+        const auto index = layer->indexOf(selected);
+        if (index == Element::InvalidIndex) {
+            return;
+        }
+        stroke = static_cast<Stroke*>(layer->getElements()[index].get());
+        initial = strokeProperties(*stroke);
+        recognizeLegacyArrow(initial);
+    }
+
+    auto updated = xoj::stroke::editProperties(getGtkWindow(), getPalette(), std::move(initial));
+    if (!updated) {
+        if (auto* pageView = view->getViewFor(getCurrentPageNo()); stroke && pageView && pageView->getPage() == page &&
+            page->getSelectedLayer()->indexOf(stroke) != Element::InvalidIndex) {
+            view->setSelection(SelectionFactory::createFromElementOnActiveLayer(this, page, pageView, stroke).release());
+        }
+        return;
+    }
+    if (!stroke) {
+        auto style = updated->style;
+        if (!style.getArrowStyle()) {
+            style.setArrowStyle(pen.getLineStyle().getArrowStyle());
+        }
+        pen.setColor(updated->color);
+        pen.setLineStyle(style);
+        toolColorChanged();
+        toolLineStyleChanged();
+        return;
+    }
+
+    commitStrokeProperties(this, *stroke, page, std::move(*updated));
+    if (auto* pageView = view->getViewFor(getCurrentPageNo()); pageView && pageView->getPage() == page) {
+        view->setSelection(SelectionFactory::createFromElementOnActiveLayer(this, page, pageView, stroke).release());
+    }
 }
 
 void Control::customizeLineDashes() {

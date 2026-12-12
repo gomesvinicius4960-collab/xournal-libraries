@@ -1285,6 +1285,8 @@ function app.setFont(font) end
 ---| "stroke-edges"
 ---| "configure-bucket-fill"
 ---| "customize-line-dashes"
+---| "edit-stroke-properties"
+---| "auto-select-drawing"
 ---| "insert-math-symbols"
 ---| "text-to-strokes"
 ---| "text-to-image"

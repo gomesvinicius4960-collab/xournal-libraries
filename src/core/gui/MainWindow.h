@@ -47,6 +47,9 @@ class Menubar;
 
 typedef std::array<xoj::util::WidgetSPtr, TOOLBAR_DEFINITIONS_LEN> ToolbarWidgetArray;
 
+class SelectionProperties;
+class EditSelection;
+
 class MainWindow: public GladeGui {
 public:
     MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkApplication* parent);
@@ -85,6 +88,7 @@ public:
     bool isDarkTheme() const;
 
     XournalView* getXournal() const;
+    void updateSelectionProperties(const EditSelection* selection);
     bool showEmbeddedWebPage(const XojPage* owner, EmbeddedWebPagePtr content);
     void closeEmbeddedWebPageUnless(const XojPage* owner = nullptr);
 
@@ -163,6 +167,7 @@ private:
 private:
     Control* control;
 
+    std::unique_ptr<SelectionProperties> selectionProperties;
     std::unique_ptr<XournalView> xournal;
     GtkWidget* winXournal = nullptr;
     GtkWidget* journalSplit = nullptr;

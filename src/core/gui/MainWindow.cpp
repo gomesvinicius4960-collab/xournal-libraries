@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "gui/EmbeddedWebPanel.h"
+#include "gui/SelectionProperties.h"
 
 #include <regex>
 
@@ -316,7 +317,13 @@ void MainWindow::initXournalWidget() {
     journalSplit = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
     gtk_widget_set_vexpand(journalSplit, true);
     gtk_paned_pack1(GTK_PANED(journalSplit), winXournal, true, false);
-    gtk_box_append(GTK_BOX(get("boxContents")), journalSplit);
+    auto* editorRow = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
+    gtk_widget_set_vexpand(GTK_WIDGET(editorRow), true);
+    gtk_box_pack_start(editorRow, journalSplit, true, true, 0);
+    selectionProperties = std::make_unique<SelectionProperties>(*control);
+    gtk_box_pack_end(editorRow, selectionProperties->getWidget(), false, true, 0);
+    gtk_box_append(GTK_BOX(get("boxContents")), GTK_WIDGET(editorRow));
+    gtk_widget_show(GTK_WIDGET(editorRow));
 
     scrollHandling = std::make_unique<ScrollHandling>(GTK_SCROLLED_WINDOW(winXournal));
 
@@ -324,6 +331,12 @@ void MainWindow::initXournalWidget() {
 
     control->getZoomControl()->initZoomHandler(this->window, winXournal, xournal.get(), control);
     gtk_widget_show_all(journalSplit);
+}
+
+void MainWindow::updateSelectionProperties(const EditSelection* selection) {
+    if (selectionProperties) {
+        selectionProperties->update(selection);
+    }
 }
 
 bool MainWindow::showEmbeddedWebPage(const XojPage* owner, EmbeddedWebPagePtr content) {

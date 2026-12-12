@@ -29,7 +29,9 @@ auto InputHandler::createStroke(Control* control) -> std::unique_ptr<Stroke> {
     s->setWidth(h->getThickness());
     s->setColor(h->getColor());
     s->setFill(h->getFill());
-    s->setLineStyle(h->getLineStyle());
+    auto style = h->getLineStyle();
+    style.setArrowStyle(std::nullopt);
+    s->setLineStyle(style);
 
     if (h->getToolType() == TOOL_PEN) {
         s->setToolType(StrokeTool::PEN);
