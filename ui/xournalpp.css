@@ -299,3 +299,116 @@ image.flying-icon.TR {
 .diagram-card flowboxchild {
   padding: 0;
 }
+
+/* Dark chrome shared by the notebook and diagram layouts. */
+@define-color xopp_chrome #141416;
+@define-color xopp_panel #232328;
+@define-color xopp_control #2e2e37;
+@define-color xopp_border #3d3d48;
+@define-color xopp_text #eeedf3;
+@define-color xopp_muted #b4b2c0;
+@define-color xopp_accent #a8a3ff;
+@define-color xopp_active #403d67;
+
+window#mainWindow.darkMode,
+window#mainWindow.darkMode #mainBox {
+  background-color: @xopp_chrome;
+  color: @xopp_text;
+}
+
+.darkMode menubar, .darkMode #statusbar {
+  background: @xopp_chrome;
+  color: @xopp_muted;
+  padding: 4px 8px;
+}
+
+.darkMode menubar > menuitem {
+  color: @xopp_text;
+  border-radius: 6px;
+}
+
+.darkMode menubar > menuitem:hover {
+  background: @xopp_control;
+}
+
+.darkMode #mainBox toolbar,
+.darkMode #sidebar,
+.darkMode .selection-properties,
+.darkMode .diagram-toolbar,
+.darkMode .diagram-card {
+  background: @xopp_panel;
+  color: @xopp_text;
+  border: 1px solid @xopp_border;
+  border-radius: 9px;
+}
+
+.darkMode #mainBox toolbar {
+  margin: 3px 8px;
+  padding: 3px 5px;
+}
+
+.darkMode #sidebar {
+  margin: 4px;
+}
+
+.darkMode #sidebar .inline-toolbar,
+.darkMode #sidebarContents viewport,
+.darkMode #sidebarContents scrolledwindow {
+  background: @xopp_panel;
+}
+
+.darkMode .selection-properties {
+  padding: 8px;
+}
+
+.darkMode toolbar button,
+.darkMode toolbar entry,
+.darkMode #sidebar button,
+.darkMode .selection-properties button,
+.darkMode .selection-properties entry,
+.darkMode .diagram-card entry {
+  background: @xopp_control;
+  color: @xopp_text;
+  border-color: @xopp_border;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.darkMode toolbar button:hover,
+.darkMode #sidebar button:hover,
+.darkMode .selection-properties button:hover,
+.darkMode .diagram-card button:hover {
+  background: shade(@xopp_control, 1.25);
+}
+
+.darkMode toolbar button:checked,
+.darkMode #sidebar button:checked,
+.darkMode .selection-properties button:checked {
+  background: @xopp_active;
+  color: @xopp_text;
+}
+
+.darkMode button:focus, .darkMode entry:focus {
+  outline: 2px solid @xopp_accent;
+  outline-offset: -2px;
+}
+
+.darkMode toolbar button:disabled,
+.darkMode .selection-properties button:disabled,
+.darkMode .selection-properties entry:disabled {
+  color: alpha(@xopp_text, 0.52);
+}
+
+.darkMode .selection-properties scale highlight,
+.darkMode #statusbar scale highlight {
+  background: @xopp_accent;
+}
+
+.darkMode scrollbar trough {
+  background: @xopp_chrome;
+}
+
+.darkMode scrollbar slider {
+  background: #555461;
+  border-radius: 8px;
+}

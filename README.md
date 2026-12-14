@@ -35,6 +35,10 @@ Use **Ferramentas → Personalizar padrão de linha** para escolher um padrão p
 
 ![Janela de padrão de linha com uma sequência personalizada e uma região hachurada ao fundo.](readme/exemplos/padrao-de-linha.png)
 
+### Aparência escura
+
+O Xournal Libraries abre com a interface escura por padrão, mesmo quando o sistema usa tema claro. A área de trabalho em grafite, os painéis arredondados e os controles em lavanda seguem a referência do Excalidraw. As cores das páginas e dos PDFs permanecem as do documento. Na primeira abertura após a atualização, a configuração anterior de seguir o sistema passa para o tema escuro. Uma escolha explícita de tema claro é preservada. A variante pode ser ajustada nas preferências.
+
 ### Modo Diagrama
 
 Em **Ferramentas → Modo Diagrama**, a barra compacta reúne seleção, formas, seta, linha, caneta, texto, borracha e bibliotecas. A seleção abre as propriedades à esquerda. O botão de pasta abre a biblioteca à direita, com pesquisa e miniaturas. Importe arquivos `.excalidrawlib` para reutilizar objetos em qualquer página.

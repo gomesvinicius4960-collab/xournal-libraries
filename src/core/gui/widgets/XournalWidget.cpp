@@ -13,6 +13,7 @@
 #include "control/tools/EditSelection.h"    // for EditSelection
 #include "gui/Layout.h"                     // for Layout
 #include "gui/LegacyRedrawable.h"           // for Redrawable
+#include "gui/MainWindow.h"                  // for MainWindow
 #include "gui/PageView.h"                   // for XojPageView
 #include "gui/Shadow.h"                     // for Shadow
 #include "gui/XournalView.h"                // for XournalView
@@ -302,8 +303,13 @@ static auto gtk_xournal_draw(GtkWidget* widget, cairo_t* cr) -> gboolean {
     cairo_clip_extents(cr, &clip.minX, &clip.minY, &clip.maxX, &clip.maxY);
 
     // Draw background
-    Settings* settings = xournal->view->getControl()->getSettings();
-    Util::cairo_set_source_rgbi(cr, settings->getBackgroundColor());
+    auto* control = xournal->view->getControl();
+    Settings* settings = control->getSettings();
+    auto background = settings->getBackgroundColor();
+    if (background == Colors::xopp_gainsboro02 && control->getWindow()->isDarkTheme()) {
+        background = Color{20, 20, 22};
+    }
+    Util::cairo_set_source_rgbi(cr, background);
     cairo_paint(cr);
 
     // Add a padding for the shadow of the pages

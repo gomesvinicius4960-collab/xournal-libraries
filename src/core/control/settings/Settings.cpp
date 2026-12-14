@@ -63,6 +63,10 @@ Settings::Settings(fs::path savePath, fs::path loadPath): savePath(std::move(sav
 
 Settings::~Settings() = default;
 
+namespace {
+constexpr Color MODERN_SELECTION_BORDER{126, 119, 224};
+}
+
 void Settings::loadDefault() {
     this->pressureSensitivity = true;
     this->minimumPressure = 0.05;
@@ -121,8 +125,8 @@ void Settings::loadDefault() {
 
     this->stylusCursorType = STYLUS_CURSOR_DOT;
     this->eraserVisibility = ERASER_VISIBILITY_ALWAYS;
-    this->iconTheme = ICON_THEME_COLOR;
-    this->themeVariant = THEME_VARIANT_USE_SYSTEM;
+    this->iconTheme = ICON_THEME_LUCIDE;
+    this->themeVariant = THEME_VARIANT_FORCE_DARK;
     this->highlightPosition = false;
     this->cursorHighlightColor = 0x80FFFF00;  // Yellow with 50% opacity
     this->cursorHighlightRadius = 30.0;
@@ -209,7 +213,7 @@ void Settings::loadDefault() {
     this->preloadPagesAfter = 5U;
     this->eagerPageCleanup = true;
 
-    this->selectionBorderColor = Colors::red;
+    this->selectionBorderColor = MODERN_SELECTION_BORDER;
     this->selectionMarkerColor = Colors::xopp_cornflowerblue;
     this->activeSelectionColor = Colors::lawngreen;
 
@@ -890,6 +894,21 @@ auto Settings::load() -> bool {
     }
 
     xmlFreeDoc(doc);
+
+    auto& appearance = getCustomElement("appearance");
+    bool migrated = false;
+    if (!appearance.getBool("darkDefaultApplied", migrated) || !migrated) {
+        if (themeVariant == THEME_VARIANT_USE_SYSTEM) {
+            themeVariant = THEME_VARIANT_FORCE_DARK;
+            if (iconTheme == ICON_THEME_COLOR) {
+                iconTheme = ICON_THEME_LUCIDE;
+            }
+            if (selectionBorderColor == Colors::red) {
+                selectionBorderColor = MODERN_SELECTION_BORDER;
+            }
+        }
+        appearance.setBool("darkDefaultApplied", true);
+    }
 
     loadButtonConfig();
     loadDeviceClasses();
