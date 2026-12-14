@@ -7,6 +7,7 @@
 #include <cstddef>    // for size_t
 #include <limits>     // for numeric_limits
 #include <memory>     // for make_unique, __sha...
+#include <numbers>
 #include <numeric>    // for reduce
 #include <string>     // for string
 #include <utility>
@@ -18,6 +19,9 @@
 #include "control/tools/CursorSelectionType.h"     // for CURSOR_SELECTION_NONE
 #include "control/tools/SnapToGridInputHandler.h"  // for SnapToGridInputHan...
 #include "control/zoom/ZoomControl.h"              // for ZoomControl
+#include "gui/MainWindow.h"
+#include "gui/dialog/StrokeProperties.h"
+#include "model/Stroke.h"
 #include "gui/Layout.h"                            // for Layout
 #include "gui/PageView.h"                          // for XojPageView
 #include "gui/XournalView.h"                       // for XournalView
@@ -526,6 +530,33 @@ auto EditSelection::rearrangeInsertionOrder(const OrderChange change) -> UndoAct
  * (should be called in the mouse-button-released event handler)
  */
 void EditSelection::mouseUp() {
+    if (mouseDownType == CURSOR_SELECTION_POINT && draggedArrowPoints.size() >= 2) {
+        auto points = std::move(draggedArrowPoints);
+        auto* control = view->getXournal()->getControl();
+        mouseDownType = CURSOR_SELECTION_NONE;
+        if (points == diagramArrowPoints()) {
+            view->getXournal()->repaintSelection();
+            return;
+        }
+        control->updateSelectedStroke([points = std::move(points)](xoj::stroke::Properties& properties) {
+            const auto& arrow = properties.style.getArrowStyle();
+            if (!arrow || points.front().equalsPos(points.back())) {
+                return;
+            }
+            std::vector<Point> bends(points.begin() + 1, points.end() - 1);
+            const auto a = points.front();
+            const auto b = points.back();
+            const auto horizontal = [](const Point& p, const Point& q) {
+                return std::abs(p.x - q.x) >= std::abs(p.y - q.y);
+            };
+            const auto& old = properties.points;
+            const bool start = old.size() >= 2 ? horizontal(old[0], old[1]) : horizontal(a, b);
+            const bool end = old.size() >= 2 ? horizontal(old.back(), old[old.size() - 2]) : start;
+            properties.points = xoj::arrow::route(a, b, arrow->route, start, bends, end);
+        });
+        return;
+    }
+
     if (this->mouseDownType == CURSOR_SELECTION_DELETE) {
         this->view->getXournal()->deleteSelection();
         return;
@@ -557,6 +588,17 @@ void EditSelection::mouseDown(CursorSelectionType type, double x, double y) {
 
     this->mouseDownType = type;
 
+    if (type == CURSOR_SELECTION_POINT) {
+        draggedArrowPoints = diagramArrowPoints();
+        const auto nearest = std::min_element(draggedArrowPoints.begin(), draggedArrowPoints.end(),
+                                               [&](const Point& a, const Point& b) {
+            const Point click(x / zoom, y / zoom);
+            return click.lineLengthTo(a) < click.lineLengthTo(b);
+        });
+        draggedArrowIndex = static_cast<size_t>(nearest - draggedArrowPoints.begin());
+        return;
+    }
+
     // coordinates relative to top left corner of snapped bounds in coordinate system which is not modified
     this->relMousePosX = x / zoom - this->snappedBounds.x;
     this->relMousePosY = y / zoom - this->snappedBounds.y;
@@ -570,6 +612,12 @@ void EditSelection::mouseDown(CursorSelectionType type, double x, double y) {
 
 void EditSelection::mouseMove(double mouseX, double mouseY, bool alt) {
     double zoom = this->view->getXournal()->getZoom();
+
+    if (mouseDownType == CURSOR_SELECTION_POINT && draggedArrowIndex < draggedArrowPoints.size()) {
+        draggedArrowPoints[draggedArrowIndex] = Point(mouseX / zoom, mouseY / zoom);
+        view->getXournal()->repaintSelection();
+        return;
+    }
 
     if (this->mouseDownType == CURSOR_SELECTION_MOVE) {
         // compute translation (without snapping)
@@ -991,7 +1039,35 @@ void EditSelection::ensureWithinVisibleArea() {
 /**
  * Get the cursor type for the current position (if 0 then the default cursor should be used)
  */
+std::vector<Point> EditSelection::diagramArrowPoints() const {
+    auto* window = view->getXournal()->getControl()->getWindow();
+    if (!window || !window->diagramModeEnabled() || std::abs(rotation) > 1e-6) {
+        return {};
+    }
+    const auto elements = getElementsView();
+    const auto* stroke = elements.size() == 1 ? dynamic_cast<const Stroke*>(*elements.begin()) : nullptr;
+    if (!stroke || !stroke->getLineStyle().getArrowStyle()) {
+        return {};
+    }
+    const auto original = contents->getOriginalBounds();
+    if (std::abs(original.width - width) > 1e-6 || std::abs(original.height - height) > 1e-6) {
+        return {};
+    }
+    auto points = xoj::arrow::controlPoints(stroke->getPointVector(), stroke->getLineStyle().getArrowStyle()->route);
+    for (auto& point: points) {
+        point.x += x - original.x;
+        point.y += y - original.y;
+    }
+    return points;
+}
+
 auto EditSelection::getSelectionTypeForPos(double x, double y, double zoom) -> CursorSelectionType {
+    for (const auto& point: diagramArrowPoints()) {
+        if (std::hypot(point.x * zoom - x, point.y * zoom - y) <= 8) {
+            return CURSOR_SELECTION_POINT;
+        }
+    }
+
     double x1 = getXOnView() * zoom;
     double x2 = x1 + this->width * zoom;
     double y1 = getYOnView() * zoom;
@@ -1090,6 +1166,29 @@ void EditSelection::paint(cairo_t* cr, double zoom) {
     this->contents->paint(cr, x, y, this->rotation, this->width, this->height, zoom);
 
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+
+    auto arrowPoints = draggedArrowPoints.empty() ? diagramArrowPoints() : draggedArrowPoints;
+    if (arrowPoints.size() >= 2) {
+        cairo_set_dash(cr, nullptr, 0, 0);
+        if (!draggedArrowPoints.empty()) {
+            cairo_set_source_rgba(cr, .49, .43, .94, .85);
+            cairo_set_line_width(cr, 1.5);
+            cairo_move_to(cr, arrowPoints.front().x * zoom, arrowPoints.front().y * zoom);
+            for (const auto& point: arrowPoints) {
+                cairo_line_to(cr, point.x * zoom, point.y * zoom);
+            }
+            cairo_stroke(cr);
+        }
+        for (const auto& point: arrowPoints) {
+            cairo_arc(cr, point.x * zoom, point.y * zoom, 5, 0, 2 * std::numbers::pi);
+            cairo_set_source_rgba(cr, .73, .68, 1, .94);
+            cairo_fill_preserve(cr);
+            cairo_set_source_rgb(cr, .35, .29, .72);
+            cairo_set_line_width(cr, 1);
+            cairo_stroke(cr);
+        }
+        return;
+    }
 
     GdkRGBA selectionColor = view->getSelectionColor();
 

@@ -256,3 +256,46 @@ image.flying-icon.TR {
 .selection-properties spinbutton {
   border-radius: 6px;
 }
+
+.diagram-toolbar, .diagram-card, .diagram-mode .selection-properties {
+  background: #24242b;
+  color: #e6e5ef;
+  border: 1px solid #363541;
+  border-radius: 10px;
+  padding: 6px;
+}
+.diagram-toolbar button, .diagram-card button, .diagram-mode .selection-properties button,
+.diagram-card entry, .diagram-mode .selection-properties entry {
+  background: #30303a;
+  color: #eeeef7;
+  border-color: #444351;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.diagram-toolbar button:hover, .diagram-toolbar button:checked {
+  background: #4b4675;
+  color: #eeedff;
+}
+.diagram-card .diagram-accent {
+  background: #a8a3ff;
+  color: #211d38;
+}
+.diagram-mode .selection-properties scale highlight {
+  background: #a8a3ff;
+}
+.diagram-mode .selection-properties scale trough {
+  background: #444351;
+}
+.diagram-mode .selection-properties spinbutton entry {
+  background: #30303a;
+  color: #eeeef7;
+  border-color: #444351;
+}
+.diagram-card button.diagram-library-item {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+}
+.diagram-card flowboxchild {
+  padding: 0;
+}

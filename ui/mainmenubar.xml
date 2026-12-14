@@ -634,7 +634,7 @@
      <item>
       <attribute name="label" translatable="yes">Rough</attribute>
       <attribute name="action">win.stroke-roughness</attribute>
-      <attribute name="target" type="d">2.5</attribute>
+      <attribute name="target" type="d">2</attribute>
      </item>
      <item>
       <attribute name="label" translatable="yes">Customize Texture…</attribute>
@@ -697,6 +697,10 @@
      <attribute name="label" translatable="yes">Bucket Fill Settings</attribute>
      <attribute name="action">win.configure-bucket-fill</attribute>
      <attribute name="accel">&lt;Ctrl&gt;&lt;Alt&gt;b</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Diagram mode</attribute>
+     <attribute name="action">win.diagram-mode</attribute>
     </item>
     <item>
      <attribute name="label" translatable="yes">Select drawing when finished</attribute>

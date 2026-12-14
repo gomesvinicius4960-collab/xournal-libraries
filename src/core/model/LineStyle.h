@@ -62,6 +62,8 @@ public:
      */
     bool hasDashes() const;
 
+    uint32_t getSketchSeed() const { return sketchSeed; }
+    void setSketchSeed(uint32_t seed) { sketchSeed = seed; }
     double getRoughness() const { return roughness; }
     double getRoughnessSpacing() const { return roughnessSpacing; }
     void setRoughness(double value, double spacing = 15);
@@ -86,6 +88,7 @@ public:
 
 private:
     std::vector<double> dashes;
+    uint32_t sketchSeed = 0;
     double roughness = 0;
     double roughnessSpacing = 15;
     double opacity = 1;

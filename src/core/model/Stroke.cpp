@@ -295,7 +295,7 @@ Point Stroke::getPoint(PathParameter parameter) const {
 auto Stroke::getPoints() const -> const Point* { return this->points.data(); }
 
 void Stroke::setPointVectorInternal(const Range* const snappingBox) {
-    if (!snappingBox || lineStyle.getArrowStyle() || this->points.empty() || this->points.front().z != Point::NO_PRESSURE) {
+    if (!snappingBox || lineStyle.getArrowStyle() || lineStyle.getRoughness() > 0 || this->points.empty() || this->points.front().z != Point::NO_PRESSURE) {
         // We cannot deduce the bounding box from the snapping box if the stroke has pressure values
         this->sizeCalculated = false;
     } else {
@@ -333,7 +333,11 @@ void Stroke::setLineStyle(const LineStyle& style) {
         lineStyle.getArrowStyle() != style.getArrowStyle()) {
         sizeCalculated = false;
     }
+    const auto previousSeed = lineStyle.getSketchSeed();
     this->lineStyle = style;
+    if (!lineStyle.getSketchSeed() && (previousSeed || lineStyle.getRoughness() > 0)) {
+        lineStyle.setSketchSeed(previousSeed ? previousSeed : g_random_int_range(1, G_MAXINT));
+    }
 }
 
 auto Stroke::getLineStyle() const -> const LineStyle& { return this->lineStyle; }
@@ -869,7 +873,8 @@ void Stroke::calcSize() const {
 
     halfThick = points[0].z != Point::NO_PRESSURE ? halfThick / 2.0 : this->width / 2.0;
 
-    halfThick += lineStyle.getRoughness();
+    const double diagonal = std::hypot(maxSnapX - minSnapX, maxSnapY - minSnapY);
+    halfThick += lineStyle.getRoughness() * (3 + diagonal / 100);
     if (const auto& bucket = lineStyle.getBucketStyle()) {
         halfThick += bucket->borderWidth / 2;
     }

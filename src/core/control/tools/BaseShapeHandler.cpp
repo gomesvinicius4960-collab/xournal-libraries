@@ -41,7 +41,7 @@ void BaseShapeHandler::updateShape(bool isAltDown, bool isShiftDown, bool isCont
     Range repaintRange = rg.unite(lastSnappingRange);
     lastSnappingRange = rg;
     repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
-                            .5 * stroke->getWidth());
+                            .5 * stroke->getWidth() + 6 * stroke->getLineStyle().getRoughness());
     viewPool->dispatch(xoj::view::ShapeToolView::FLAG_DIRTY_REGION, repaintRange);
 }
 
@@ -49,7 +49,7 @@ void BaseShapeHandler::cancelStroke() {
     this->shape.clear();
     Range repaintRange = this->lastSnappingRange;
     repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
-                            .5 * stroke->getWidth());
+                            .5 * stroke->getWidth() + 6 * stroke->getLineStyle().getRoughness());
     this->viewPool->dispatchAndClear(xoj::view::ShapeToolView::FINALIZATION_REQUEST, repaintRange);
     this->lastSnappingRange = Range();
 }
@@ -109,7 +109,7 @@ void BaseShapeHandler::onButtonReleaseEvent(const PositionInputData& pos, double
 
     Range repaintRange = lastSnappingRange;
     repaintRange.addPadding(stroke->getLineStyle().getArrowStyle() ? std::max(8.0, 6 * stroke->getWidth()) :
-                            .5 * stroke->getWidth());
+                            .5 * stroke->getWidth() + 6 * stroke->getLineStyle().getRoughness());
     this->viewPool->dispatchAndClear(xoj::view::ShapeToolView::FINALIZATION_REQUEST, repaintRange);
 
     undo->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, stroke.get()));

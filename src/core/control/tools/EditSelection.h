@@ -405,6 +405,9 @@ private:  // DATA
     /**
      * The contents of the selection
      */
+    std::vector<Point> diagramArrowPoints() const;
+    std::vector<Point> draggedArrowPoints;
+    size_t draggedArrowIndex = 0;
     std::unique_ptr<EditSelectionContents> contents;
 
 private:  // HANDLER

@@ -2957,6 +2957,8 @@ private:
 };
 }  // namespace
 
+void Control::setDiagramMode(bool enabled) { win->setDiagramMode(enabled); }
+
 bool Control::autoSelectDrawing() {
     bool enabled = true;
     settings->getCustomElement("drawing").getBool("autoSelect", enabled);

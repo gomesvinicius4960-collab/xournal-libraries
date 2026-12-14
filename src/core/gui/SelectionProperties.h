@@ -11,6 +11,7 @@ public:
 
     GtkWidget* getWidget() const { return panel; }
     void update(const EditSelection* selection);
+    void setDiagramMode(bool enabled);
 
 private:
     void apply(GtkWidget* changed);
@@ -27,6 +28,14 @@ private:
     GtkComboBox* startTip;
     GtkComboBox* endTip;
     GtkWidget* advanced;
+    GtkColorChooser* fill;
+    GtkToggleButton* corners;
+    GtkWidget* fillRow;
+    GtkWidget* cornersRow;
+    GtkWidget* quick;
+    GtkWidget* widths;
+    GtkWidget* patterns;
+    GtkWidget* textures;
     bool refreshing = false;
     bool applying = false;
     bool paletteReady = false;

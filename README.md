@@ -36,6 +36,14 @@ Use **Ferramentas → Personalizar padrão de linha** para escolher um padrão p
 
 ![Janela de padrão de linha com uma sequência personalizada e uma região hachurada ao fundo.](readme/exemplos/padrao-de-linha.png)
 
+### Modo Diagrama
+
+Em **Ferramentas → Modo Diagrama**, a barra compacta reúne seleção, formas, seta, linha, caneta, texto, borracha e bibliotecas. A seleção abre as propriedades à esquerda. O botão de pasta abre a biblioteca à direita, com pesquisa e miniaturas. Importe arquivos `.excalidrawlib` para reutilizar objetos em qualquer página.
+
+Com uma seta selecionada no Modo Diagrama, arraste as extremidades e dobras diretamente na página. Uma extremidade reposicionada perde o vínculo anterior. O editor avançado continua acessível com **Ctrl+Enter**.
+
+Os níveis **Limpo**, **À mão livre** e **Tremido** usam os valores 0, 1 e 2 do Excalidraw. O Xournal adapta para Cairo a geração de segmentos e de cantos do [Sloppy](https://github.com/excalidraw/excalidraw/tree/3eeb602/packages/sloppy). A semente é salva no caderno e mantém a aparência de cada objeto estável.
+
 ### Setas e propriedades do traço
 
 Ao concluir um desenho, o objeto fica selecionado e o painel lateral de propriedades abre automaticamente. Ajuste a espessura, o padrão, a textura e a opacidade diretamente nessa seleção. Para setas, o painel também mostra o tipo de percurso e as duas pontas. Pressione **Esc** para encerrar a seleção. Para desenhar continuamente com a mesma ferramenta, desative **Ferramentas → Selecionar desenho ao concluir**.

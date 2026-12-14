@@ -89,6 +89,9 @@ public:
 
     XournalView* getXournal() const;
     void updateSelectionProperties(const EditSelection* selection);
+    void setDiagramMode(bool enabled);
+    bool diagramModeEnabled() const;
+    void toggleLibraryPanel();
     bool showEmbeddedWebPage(const XojPage* owner, EmbeddedWebPagePtr content);
     void closeEmbeddedWebPageUnless(const XojPage* owner = nullptr);
 
@@ -170,6 +173,10 @@ private:
     std::unique_ptr<SelectionProperties> selectionProperties;
     std::unique_ptr<XournalView> xournal;
     GtkWidget* winXournal = nullptr;
+    GtkBox* diagramRow = nullptr;
+    GtkWidget* diagramToolbar = nullptr;
+    GtkWidget* libraryPanel = nullptr;
+    bool diagramMode = false;
     GtkWidget* journalSplit = nullptr;
     GtkWidget* embeddedWebPanel = nullptr;
     const XojPage* embeddedWebOwner = nullptr;

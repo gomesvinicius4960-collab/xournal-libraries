@@ -317,7 +317,52 @@ void MainWindow::initXournalWidget() {
     journalSplit = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
     gtk_widget_set_vexpand(journalSplit, true);
     gtk_paned_pack1(GTK_PANED(journalSplit), winXournal, true, false);
+    auto* compact = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4));
+    diagramToolbar = GTK_WIDGET(compact);
+    gtk_widget_set_halign(diagramToolbar, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_top(diagramToolbar, 8);
+    gtk_widget_set_margin_bottom(diagramToolbar, 8);
+    gtk_style_context_add_class(gtk_widget_get_style_context(diagramToolbar), "diagram-toolbar");
+    auto addTool = [compact](const char* icon, const char* label, const char* action, GVariant* target = nullptr) {
+        auto* button = gtk_toggle_button_new();
+        gtk_container_add(GTK_CONTAINER(button), gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_SMALL_TOOLBAR));
+        gtk_widget_set_tooltip_text(button, label);
+        atk_object_set_name(gtk_widget_get_accessible(button), label);
+        gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
+        if (target) {
+            gtk_actionable_set_action_target_value(GTK_ACTIONABLE(button), target);
+        }
+        gtk_box_pack_start(compact, button, false, false, 0);
+    };
+    addTool("input-mouse-symbolic", _("Select Object"), "win.select-tool", g_variant_new_uint64(TOOL_SELECT_OBJECT));
+    addTool("edit-select-all-symbolic", _("Draw Rectangle"), "win.tool-draw-rectangle");
+    addTool("emblem-favorite-symbolic", _("Draw Diamond"), "win.tool-draw-diamond");
+    addTool("media-record-symbolic", _("Draw Ellipse"), "win.tool-draw-ellipse");
+    addTool("go-next-symbolic", _("Draw Arrow"), "win.tool-draw-arrow");
+    addTool("list-remove-symbolic", _("Draw Line"), "win.tool-draw-line");
+    auto* pen = gtk_button_new_from_icon_name("document-edit-symbolic", GTK_ICON_SIZE_SMALL_TOOLBAR);
+    gtk_widget_set_tooltip_text(pen, _("Pen"));
+    atk_object_set_name(gtk_widget_get_accessible(pen), _("Pen"));
+    g_signal_connect(pen, "clicked", G_CALLBACK(+[](GtkButton*, Control* ctrl) {
+                         ctrl->clearSelection();
+                         ctrl->selectTool(TOOL_PEN);
+                         ctrl->setToolDrawingType(DRAWING_TYPE_DEFAULT);
+                         ctrl->toolChanged();
+                     }), control);
+    gtk_box_pack_start(compact, pen, false, false, 0);
+    addTool("insert-text-symbolic", _("Text"), "win.select-tool", g_variant_new_uint64(TOOL_TEXT));
+    addTool("edit-clear-symbolic", _("Eraser"), "win.select-tool", g_variant_new_uint64(TOOL_ERASER));
+    auto* library = gtk_button_new_from_icon_name("folder-symbolic", GTK_ICON_SIZE_SMALL_TOOLBAR);
+    gtk_widget_set_tooltip_text(library, _("Excalidraw Libraries"));
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(library), "win.excalidraw-library");
+    gtk_box_pack_start(compact, library, false, false, 0);
+    gtk_box_append(GTK_BOX(get("boxContents")), diagramToolbar);
+    gtk_widget_show_all(diagramToolbar);
+    gtk_widget_set_no_show_all(diagramToolbar, true);
+    gtk_widget_hide(diagramToolbar);
+
     auto* editorRow = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
+    diagramRow = editorRow;
     gtk_widget_set_vexpand(GTK_WIDGET(editorRow), true);
     gtk_box_pack_start(editorRow, journalSplit, true, true, 0);
     selectionProperties = std::make_unique<SelectionProperties>(*control);
@@ -331,6 +376,41 @@ void MainWindow::initXournalWidget() {
 
     control->getZoomControl()->initZoomHandler(this->window, winXournal, xournal.get(), control);
     gtk_widget_show_all(journalSplit);
+}
+
+bool MainWindow::diagramModeEnabled() const { return diagramMode; }
+
+void MainWindow::setDiagramMode(bool enabled) {
+    diagramMode = enabled;
+    selectionProperties->setDiagramMode(enabled);
+    gtk_widget_set_visible(diagramToolbar, enabled);
+    gtk_box_set_child_packing(diagramRow, selectionProperties->getWidget(), false, true, 0,
+                              enabled ? GTK_PACK_START : GTK_PACK_END);
+    if (enabled) {
+        gtk_box_reorder_child(diagramRow, selectionProperties->getWidget(), 0);
+    }
+    auto* context = gtk_widget_get_style_context(window);
+    if (enabled) {
+        gtk_style_context_add_class(context, "diagram-mode");
+    } else {
+        gtk_style_context_remove_class(context, "diagram-mode");
+    }
+    setSidebarVisible(!enabled && control->getSettings()->isSidebarVisible());
+    setToolbarVisible(control->getSettings()->isToolbarVisible());
+}
+
+void MainWindow::toggleLibraryPanel() {
+    if (!libraryPanel) {
+        libraryPanel = control->createExcalidrawLibraryPanel();
+        if (!libraryPanel) {
+            return;
+        }
+        gtk_box_pack_end(diagramRow, libraryPanel, false, true, 0);
+        gtk_widget_show_all(libraryPanel);
+        gtk_widget_set_no_show_all(libraryPanel, true);
+    } else {
+        gtk_widget_set_visible(libraryPanel, !gtk_widget_get_visible(libraryPanel));
+    }
 }
 
 void MainWindow::updateSelectionProperties(const EditSelection* selection) {
@@ -665,7 +745,7 @@ void MainWindow::setToolbarVisible(bool visible) {
     settings->setToolbarVisible(visible);
     for (auto& w: this->toolbarWidgets) {
         if (!visible || (gtk_toolbar_get_n_items(GTK_TOOLBAR(w.get())) != 0)) {
-            gtk_widget_set_visible(w.get(), visible);
+            gtk_widget_set_visible(w.get(), visible && !diagramMode);
         }
     }
 }

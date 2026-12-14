@@ -111,7 +111,19 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
         if (dashStyle.starts_with("rough:") || dashStyle.starts_with("paint:") || dashStyle.starts_with("bucket:")) {
             return {};
         }
+        uint32_t seed = 0;
+        if (dashStyle.starts_with("seed=")) {
+            auto options = serdes_stream<std::istringstream>(dashStyle.substr(5));
+            if (!(options >> seed)) {
+                return {};
+            }
+            std::getline(options >> std::ws, dashStyle);
+            if (dashStyle.find(':') != std::string::npos && !dashStyle.starts_with("cust: ")) {
+                return {};
+            }
+        }
         auto result = parseStyle(dashStyle);
+        result.setSketchSeed(seed);
         result.setRoughness(amplitude, spacing);
         return result;
     }
@@ -175,9 +187,13 @@ auto StrokeStyle::formatStyle(const LineStyle& style, bool includeAppearance) ->
                << formatStyle(plain, true);
         return stream.str();
     }
-    if (includeAppearance && style.getRoughness() > 0) {
+    if (includeAppearance && (style.getRoughness() > 0 || style.getSketchSeed())) {
         auto stream = serdes_stream<std::ostringstream>();
-        stream << "rough:" << style.getRoughness() << ' ' << style.getRoughnessSpacing() << ' ' << formatStyle(style);
+        stream << "rough:" << style.getRoughness() << ' ' << style.getRoughnessSpacing() << ' ';
+        if (style.getSketchSeed()) {
+            stream << "seed=" << style.getSketchSeed() << ' ';
+        }
+        stream << formatStyle(style);
         return stream.str();
     }
     const auto& dashes = style.getDashes();

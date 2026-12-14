@@ -1287,6 +1287,7 @@ function app.setFont(font) end
 ---| "customize-line-dashes"
 ---| "edit-stroke-properties"
 ---| "auto-select-drawing"
+---| "diagram-mode"
 ---| "insert-math-symbols"
 ---| "text-to-strokes"
 ---| "text-to-image"

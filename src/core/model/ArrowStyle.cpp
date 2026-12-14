@@ -76,3 +76,22 @@ auto xoj::arrow::route(Point start, Point end, ArrowStyle::Route kind, bool hori
 double xoj::arrow::tipSize(double width, double distance) {
     return std::min(std::max(6.0, width * 5.5), distance * .45);
 }
+
+std::vector<Point> xoj::arrow::controlPoints(const std::vector<Point>& path, ArrowStyle::Route kind) {
+    if (path.size() <= 2 || kind == ArrowStyle::Straight) {
+        return path;
+    }
+    // A rounded bend stores its entry, eight quadratic samples and its exit
+    // as the last sample. The midpoint recovers the original control point.
+    std::vector<Point> controls{path.front()};
+    if ((path.size() - 2) % 9 == 0) {
+        for (size_t i = 1; i + 8 < path.size(); i += 9) {
+            const auto a = path[i];
+            const auto m = path[i + 4];
+            const auto b = path[i + 8];
+            controls.emplace_back(2 * m.x - (a.x + b.x) / 2, 2 * m.y - (a.y + b.y) / 2);
+        }
+    }
+    controls.push_back(path.back());
+    return controls;
+}

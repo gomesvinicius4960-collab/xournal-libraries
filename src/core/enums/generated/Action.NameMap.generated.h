@@ -135,6 +135,7 @@ constexpr const char* ACTION_NAMES[] = {  // Action to string conversion map
         "customize-line-dashes",
         "edit-stroke-properties",
         "auto-select-drawing",
+        "diagram-mode",
         "insert-math-symbols",
         "text-to-strokes",
         "text-to-image",

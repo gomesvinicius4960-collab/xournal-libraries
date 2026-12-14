@@ -28,7 +28,8 @@ void ShapeToolView::draw(cairo_t* cr) const {
     }
 
     const auto* stroke = toolHandler->getStroke();
-    if (stroke->getLineStyle().getArrowStyle()) {
+    const auto& style = stroke->getLineStyle();
+    if (style.getArrowStyle() || style.getRoughness() > 0 || style.hasRoundedEdges()) {
         auto preview = stroke->cloneStroke();
         preview->setPointVector(pts);
         StrokeView(preview.get()).draw(Context::createDefault(cr));

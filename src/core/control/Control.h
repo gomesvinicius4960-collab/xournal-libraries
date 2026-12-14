@@ -364,6 +364,7 @@ public:
     void clipboardPaste(ElementPtr e);
     void clipboardPasteObjects(std::vector<ElementPtr> objects);
     void openExcalidrawLibrary();
+    GtkWidget* createExcalidrawLibraryPanel();
     void setStrokeRoughness(double roughness, double spacing = 15);
     void customizeStrokeTexture();
     void chooseStrokeBackground();
@@ -373,6 +374,7 @@ public:
     void editStrokeProperties();
     void updateSelectedStroke(const std::function<void(xoj::stroke::Properties&)>& update);
     bool autoSelectDrawing();
+    void setDiagramMode(bool enabled);
     void setAutoSelectDrawing(bool enabled);
     void selectCompletedDrawing(const PageRef& page, const Element* element);
     void setRoundedStrokeEdges(bool rounded);

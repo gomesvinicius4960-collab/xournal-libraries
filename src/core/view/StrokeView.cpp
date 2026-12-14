@@ -15,6 +15,7 @@
 
 #include "ErasableStrokeView.h"  // for ErasableStrokeView
 #include "StrokeViewHelper.h"
+#include "SketchStroke.h"
 #include "filesystem.h"  // for path
 
 class ErasableStroke;
@@ -90,7 +91,7 @@ static std::vector<Point> roundedPolygon(const std::vector<Point>& points) {
         if (length <= 0) {
             return {};
         }
-        const double inset = std::min(12.0, length / 5);
+        const double inset = std::min(32.0, length / 4);
         const Point enter = corner.lineTo(before, inset);
         const Point leave = corner.lineTo(after, inset);
         for (int j = 0; j <= 8; ++j) {
@@ -237,7 +238,7 @@ void StrokeView::draw(const Context& ctx) const {
         return;
     }
     auto decorated = style.hasRoundedEdges() ? roundedPolygon(s->getPointVector()) : std::vector<Point>{};
-    if (style.getRoughness() > 0 && s->getWidth() > 0) {
+    if (style.getRoughness() > 0 && s->getWidth() > 0 && s->hasPressure()) {
         const auto& original = decorated.empty() ? s->getPointVector() : decorated;
         decorated = roughenedPath(original, style.getRoughness(), style.getRoughnessSpacing());
     }
@@ -348,6 +349,9 @@ void StrokeView::draw(const Context& ctx) const {
         erasableStrokeView.draw(cr);
     } else if (s->hasPressure() && !highlighter) {
         StrokeViewHelper::drawWithPressure(cr, points, s->getLineStyle());
+    } else if (style.getRoughness() > 0 && s->getWidth() > 0 && points.size() >= 2 && !highlighter) {
+        strokeSketch(cr, s->getPointVector(), s->getWidth(), style.getRoughness(), std::max(1u, style.getSketchSeed()),
+                     style.getDashes(), style.hasRoundedEdges(), style.getArrowStyle().has_value() || points.size() == 2);
     } else {
         StrokeViewHelper::drawNoPressure(cr, points, s->getWidth(), s->getLineStyle());
     }

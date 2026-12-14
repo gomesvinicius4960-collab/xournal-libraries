@@ -16,17 +16,17 @@ LineStyle::LineStyle() = default;
 LineStyle::~LineStyle() = default;
 
 auto LineStyle::operator==(const LineStyle& rhs) const -> bool { return dashes == rhs.dashes && roughness == rhs.roughness && roughnessSpacing == rhs.roughnessSpacing &&
-           opacity == rhs.opacity && background == rhs.background && roundedEdges == rhs.roundedEdges && bucket == rhs.bucket && arrow == rhs.arrow; }
+           opacity == rhs.opacity && background == rhs.background && roundedEdges == rhs.roundedEdges && bucket == rhs.bucket && arrow == rhs.arrow && sketchSeed == rhs.sketchSeed; }
 
 void LineStyle::serialize(ObjectOutputStream& out) const {
     out.writeObject("LineStyle");
 
     out.writeData(this->dashes);
-    if (roughness > 0 || opacity != 1 || background || roundedEdges || bucket || arrow) {
+    if (roughness > 0 || opacity != 1 || background || roundedEdges || bucket || arrow || sketchSeed) {
         out.writeDouble(roughness);
         out.writeDouble(roughnessSpacing);
         out.writeDouble(opacity);
-        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0) | (arrow ? 8 : 0));
+        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0) | (arrow ? 8 : 0) | (sketchSeed ? 16 : 0));
         if (background) {
             out.writeUInt(static_cast<uint32_t>(*background));
         }
@@ -43,6 +43,9 @@ void LineStyle::serialize(ObjectOutputStream& out) const {
             out.writeInt(arrow->route);
             out.writeInt(arrow->start);
             out.writeInt(arrow->end);
+        }
+        if (sketchSeed) {
+            out.writeUInt(sketchSeed);
         }
     }
 
@@ -78,6 +81,7 @@ void LineStyle::readSerialized(ObjectInputStream& in) {
                            static_cast<ArrowStyle::Tip>(end)};
     }
 
+    sketchSeed = (flags & 16) ? in.readUInt() : 0;
     in.endObject();
 }
 

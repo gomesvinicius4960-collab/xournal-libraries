@@ -244,6 +244,16 @@ struct ActionProperties<Action::REMOVE_INTERACTIVE_PAGE> {
 };
 
 template <>
+struct ActionProperties<Action::DIAGRAM_MODE> {
+    using state_type = bool;
+    static state_type initialState(Control*) { return false; }
+    static void callback(GSimpleAction* action, GVariant* value, Control* ctrl) {
+        g_simple_action_set_state(action, value);
+        ctrl->setDiagramMode(g_variant_get_boolean(value));
+    }
+};
+
+template <>
 struct ActionProperties<Action::AUTO_SELECT_DRAWING> {
     using state_type = bool;
     static state_type initialState(Control* ctrl) { return ctrl->autoSelectDrawing(); }

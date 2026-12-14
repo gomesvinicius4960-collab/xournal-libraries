@@ -5364,3 +5364,12 @@ msgstr "Propriedades avançadas…"
 
 msgid "Hand-drawn"
 msgstr "À mão livre"
+
+msgid "Diagram mode"
+msgstr "Modo Diagrama"
+
+msgid "Search library"
+msgstr "Pesquisar na biblioteca"
+
+msgid "Close library"
+msgstr "Fechar biblioteca"

@@ -71,24 +71,6 @@ std::optional<std::vector<Point>> parsePoints(const char* text) {
     }
     return points;
 }
-std::vector<Point> controlPoints(const std::vector<Point>& path, ArrowStyle::Route kind) {
-    if (kind == ArrowStyle::Straight || path.size() <= 2) {
-        return path;
-    }
-    // A rounded bend stores its entry, eight quadratic samples and its exit
-    // as the last sample. The midpoint recovers the original control point.
-    std::vector<Point> controls{path.front()};
-    if ((path.size() - 2) % 9 == 0) {
-        for (size_t i = 1; i + 8 < path.size(); i += 9) {
-            const auto a = path[i];
-            const auto m = path[i + 4];
-            const auto b = path[i + 8];
-            controls.emplace_back(2 * m.x - (a.x + b.x) / 2, 2 * m.y - (a.y + b.y) / 2);
-        }
-    }
-    controls.push_back(path.back());
-    return controls;
-}
 
 std::vector<Point> reroute(const std::vector<Point>& controls, ArrowStyle::Route kind,
                            const std::vector<Point>& original, ArrowStyle::Route originalRoute) {
@@ -298,7 +280,7 @@ auto xoj::stroke::editProperties(GtkWindow* parent, const Palette& palette, Prop
         start = addChoice(geometry, 1, _("Start tip"), tips, arrow->start);
         end = addChoice(geometry, 2, _("End tip"), tips, arrow->end);
         if (initial.points.size() >= 2) {
-            auto controls = controlPoints(initial.points, arrow->route);
+            auto controls = xoj::arrow::controlPoints(initial.points, arrow->route);
             if (controls.size() > 100) {
                 controls = {controls.front(), controls.back()};
             }

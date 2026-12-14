@@ -245,6 +245,7 @@ void XournalppCursor::updateCursor() {
             }
         } else if (this->selectionType) {
             switch (this->selectionType) {
+                case CURSOR_SELECTION_POINT:
                 case CURSOR_SELECTION_MOVE:
                     if (this->mouseDown) {
                         setCursor(CRSR_MOVING);
