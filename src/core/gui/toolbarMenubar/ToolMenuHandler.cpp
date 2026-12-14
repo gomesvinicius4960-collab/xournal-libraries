@@ -387,12 +387,6 @@ void ToolMenuHandler::initToolItems() {
                                 _("dashed"));
     emplaceCustomItemWithTarget("DASH-/ DOTTED", Cat::TOOLS, Action::TOOL_PEN_LINE_STYLE, "dashdot",
                                 "line-style-dash-dot-with-pen", _("dash-/ dotted"));
-    emplaceCustomItemWithTarget("STROKE_CLEAN", Cat::TOOLS, Action::STROKE_ROUGHNESS, 0.0,
-                                "line-style-plain-with-pen", _("Clean"));
-    emplaceCustomItemWithTarget("STROKE_HAND_DRAWN", Cat::TOOLS, Action::STROKE_ROUGHNESS, 1.0,
-                                "line-style-plain-with-pen", _("Hand Drawn"));
-    emplaceCustomItemWithTarget("STROKE_ROUGH", Cat::TOOLS, Action::STROKE_ROUGHNESS, 2.5,
-                                "line-style-plain-with-pen", _("Rough"));
     emplaceCustomItemWithTarget("DOTTED", Cat::TOOLS, Action::TOOL_PEN_LINE_STYLE, "dot", "line-style-dot-with-pen",
                                 _("dotted"));
 

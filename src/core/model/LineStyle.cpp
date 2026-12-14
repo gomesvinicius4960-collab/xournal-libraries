@@ -15,18 +15,21 @@ LineStyle::LineStyle() = default;
 
 LineStyle::~LineStyle() = default;
 
-auto LineStyle::operator==(const LineStyle& rhs) const -> bool { return dashes == rhs.dashes && roughness == rhs.roughness && roughnessSpacing == rhs.roughnessSpacing &&
-           opacity == rhs.opacity && background == rhs.background && roundedEdges == rhs.roundedEdges && bucket == rhs.bucket && arrow == rhs.arrow && sketchSeed == rhs.sketchSeed; }
+auto LineStyle::operator==(const LineStyle& rhs) const -> bool {
+    return dashes == rhs.dashes && opacity == rhs.opacity && background == rhs.background &&
+           roundedEdges == rhs.roundedEdges && bucket == rhs.bucket && arrow == rhs.arrow;
+}
 
 void LineStyle::serialize(ObjectOutputStream& out) const {
     out.writeObject("LineStyle");
 
     out.writeData(this->dashes);
-    if (roughness > 0 || opacity != 1 || background || roundedEdges || bucket || arrow || sketchSeed) {
-        out.writeDouble(roughness);
-        out.writeDouble(roughnessSpacing);
+    if (opacity != 1 || background || roundedEdges || bucket || arrow) {
+        // Keep the binary layout readable by older versions.
+        out.writeDouble(0);
+        out.writeDouble(15);
         out.writeDouble(opacity);
-        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0) | (arrow ? 8 : 0) | (sketchSeed ? 16 : 0));
+        out.writeInt((background ? 1 : 0) | (roundedEdges ? 2 : 0) | (bucket ? 4 : 0) | (arrow ? 8 : 0));
         if (background) {
             out.writeUInt(static_cast<uint32_t>(*background));
         }
@@ -44,9 +47,6 @@ void LineStyle::serialize(ObjectOutputStream& out) const {
             out.writeInt(arrow->start);
             out.writeInt(arrow->end);
         }
-        if (sketchSeed) {
-            out.writeUInt(sketchSeed);
-        }
     }
 
     out.endObject();
@@ -58,9 +58,11 @@ void LineStyle::readSerialized(ObjectInputStream& in) {
     std::vector<double> values;
     in.readData(values);
     setDashes(std::move(values));
-    const double intensity = in.atEndOfObject() ? 0 : in.readDouble();
-    const double spacing = in.atEndOfObject() ? 15 : in.readDouble();
-    setRoughness(intensity, spacing);
+    // Discard the obsolete texture fields from older clipboard records.
+    if (!in.atEndOfObject()) {
+        static_cast<void>(in.readDouble());
+        static_cast<void>(in.readDouble());
+    }
     setOpacity(in.atEndOfObject() ? 1 : in.readDouble());
     const int flags = in.atEndOfObject() ? 0 : in.readInt();
     background = flags & 1 ? std::optional<Color>{Color(in.readUInt())} : std::nullopt;
@@ -81,7 +83,9 @@ void LineStyle::readSerialized(ObjectInputStream& in) {
                            static_cast<ArrowStyle::Tip>(end)};
     }
 
-    sketchSeed = (flags & 16) ? in.readUInt() : 0;
+    if (flags & 16) {
+        static_cast<void>(in.readUInt());
+    }
     in.endObject();
 }
 
@@ -109,10 +113,5 @@ void LineStyle::setBucketStyle(BucketStyle value) {
 }
 
 auto LineStyle::hasDashes() const -> bool { return !dashes.empty(); }
-
-void LineStyle::setRoughness(double value, double spacing) {
-    roughness = std::isfinite(value) ? std::clamp(value, 0.0, 4.0) : 0.0;
-    roughnessSpacing = roughness > 0 && std::isfinite(spacing) ? std::clamp(spacing, 4.0, 50.0) : 15;
-}
 
 void LineStyle::setOpacity(double value) { opacity = std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : 1.0; }

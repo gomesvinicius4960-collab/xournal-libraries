@@ -243,11 +243,6 @@ auto EditSelectionContents::setLineStyle(LineStyle style, LineStyleProperty prop
                 case LineStyleProperty::Dashes:
                     newStyle.setDashes(std::vector<double>(style.getDashes()));
                     break;
-                case LineStyleProperty::Texture:
-                    if (s->getWidth() > 0) {
-                        newStyle.setRoughness(style.getRoughness(), style.getRoughnessSpacing());
-                    }
-                    break;
                 case LineStyleProperty::Opacity:
                     newStyle.setOpacity(style.getOpacity());
                     break;

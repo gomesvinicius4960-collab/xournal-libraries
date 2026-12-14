@@ -160,8 +160,8 @@ void SaveHandler::visitStrokeExtended(XmlPointNode* stroke, const Stroke* s) {
     stroke->setAttrib(xoj::xml_attrs::CAPSTYLE_STR, StrokeCapStyle::NAMES[capStyle]);
 
     const auto& lineStyle = s->getLineStyle();
-    if (lineStyle.hasDashes() || lineStyle.getRoughness() > 0 || lineStyle.getOpacity() != 1 ||
-        lineStyle.getBackground() || lineStyle.hasRoundedEdges() || lineStyle.getBucketStyle() || lineStyle.getArrowStyle() || lineStyle.getSketchSeed()) {
+    if (lineStyle.hasDashes() || lineStyle.getOpacity() != 1 ||
+        lineStyle.getBackground() || lineStyle.hasRoundedEdges() || lineStyle.getBucketStyle() || lineStyle.getArrowStyle()) {
         stroke->setAttrib(xoj::xml_attrs::STYLE_STR, StrokeStyle::formatStyle(s->getLineStyle(), true));
     }
 }

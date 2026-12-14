@@ -261,14 +261,6 @@ bool append(Drawing& output, JsonObject* item, JsonObject* files) {
         }
         const auto style = string(item, "strokeStyle");
         auto lineStyle = StrokeStyle::parseStyle(style == "dashed" ? "dash" : style == "dotted" ? "dot" : "plain");
-        lineStyle.setRoughness(number(item, "roughness"));
-        if (auto* seed = member(item, "seed"); seed && JSON_NODE_HOLDS_VALUE(seed) &&
-            json_node_get_value_type(seed) == G_TYPE_INT64) {
-            const auto value = json_node_get_int(seed);
-            if (value > 0 && value <= G_MAXINT) {
-                lineStyle.setSketchSeed(static_cast<uint32_t>(value));
-            }
-        }
         lineStyle.setOpacity(opacity);
         if (type == "arrow") {
             const auto route = boolean(item, "elbowed") ? ArrowStyle::Orthogonal :

@@ -9,7 +9,7 @@ Os caminhos da tabela são relativos à raiz do checkout.
 | Bibliotecas Excalidraw | `src/core/control/ExcalidrawLibrary.cpp` | `src/core/control/Control.cpp`, `README.md` |
 | Seleção, grupos, setas e organização | `src/core/control/tools/EditSelection.cpp`, `src/core/control/tools/EditSelectionContents.cpp` | `src/core/model/Element.h`, `src/core/control/ExcalidrawImport.cpp`, `src/core/control/Control.cpp` |
 | Borracha parcial | `src/core/control/tools/EraseHandler.cpp` | `src/core/model/Stroke.cpp`, `src/core/undo` |
-| Textura, borda, opacidade e padrões de linha | `src/core/model/LineStyle.h`, `src/core/model/StrokeStyle.cpp` | `src/core/view/StrokeView.cpp`, `src/core/control/Control.cpp` |
+| Borda, opacidade e padrões de linha | `src/core/model/LineStyle.h`, `src/core/model/StrokeStyle.cpp` | `src/core/view/StrokeView.cpp`, `src/core/control/Control.cpp` |
 | Balde, camadas e hachuras | `src/core/control/tools/BucketFill.cpp` | `src/core/model/LineStyle.h`, `src/core/view/StrokeView.cpp`, `src/core/control/Control.cpp` |
 | Paleta e favoritos | `src/core/gui/toolbarMenubar/model/CustomPalette.cpp`, `palettes/xournal.gpl` | `src/core/control/ToolHandler.cpp`, `ui/xournalpp.css`, `skills/visual-moderno` |
 | Símbolos, modelos e edição de fórmulas | `src/core/control/tools/MathSymbols.cpp`, `src/core/control/LatexController.cpp` | `src/core/control/tools/TextEditor.cpp`, `src/core/model/TexImage.h` |

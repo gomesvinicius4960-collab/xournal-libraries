@@ -22,7 +22,7 @@
 class ObjectInputStream;
 class ObjectOutputStream;
 
-enum class LineStyleProperty { Dashes, Texture, Opacity, Background, Edges, Bucket };
+enum class LineStyleProperty { Dashes, Opacity, Background, Edges, Bucket };
 
 struct BucketStyle {
     enum Pattern { Solid, Parallel, Cross, Dots };
@@ -62,11 +62,6 @@ public:
      */
     bool hasDashes() const;
 
-    uint32_t getSketchSeed() const { return sketchSeed; }
-    void setSketchSeed(uint32_t seed) { sketchSeed = seed; }
-    double getRoughness() const { return roughness; }
-    double getRoughnessSpacing() const { return roughnessSpacing; }
-    void setRoughness(double value, double spacing = 15);
     double getOpacity() const { return opacity; }
     void setOpacity(double value);
     auto getBackground() const -> std::optional<Color> { return background; }
@@ -88,9 +83,6 @@ public:
 
 private:
     std::vector<double> dashes;
-    uint32_t sketchSeed = 0;
-    double roughness = 0;
-    double roughnessSpacing = 15;
     double opacity = 1;
     std::optional<Color> background;
     bool roundedEdges = false;

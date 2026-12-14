@@ -259,9 +259,7 @@ auto xoj::stroke::editProperties(GtkWindow* parent, const Palette& palette, Prop
     }
     gtk_widget_set_tooltip_text(GTK_WIDGET(patternText), _("Example: dash, dot, longdash, or 6 3 1 3"));
     attach(stroke, 2, _("Line pattern"), pattern);
-    auto* texture = addNumber(stroke, 3, _("Stroke roughness"), 0, 4, .25, initial.style.getRoughness());
-    auto* spacing = addNumber(stroke, 4, _("Texture spacing (pt)"), 4, 50, .5, initial.style.getRoughnessSpacing());
-    auto* opacity = addNumber(stroke, 5, _("Opacity (%)"), 0, 100, 1, initial.style.getOpacity() * 100);
+    auto* opacity = addNumber(stroke, 3, _("Opacity (%)"), 0, 100, 1, initial.style.getOpacity() * 100);
 
     GtkComboBox* route = nullptr;
     GtkComboBox* start = nullptr;
@@ -336,7 +334,6 @@ auto xoj::stroke::editProperties(GtkWindow* parent, const Palette& palette, Prop
             }
         }
         updated.style.setDashes(std::vector<double>(dashes.getDashes()));
-        updated.style.setRoughness(gtk_spin_button_get_value(texture), gtk_spin_button_get_value(spacing));
         updated.style.setOpacity(gtk_spin_button_get_value(opacity) / 100);
         updated.width = gtk_spin_button_get_value(width);
         if (rounded) {

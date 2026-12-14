@@ -2823,47 +2823,6 @@ void Control::setLineStyle(const string& style) {
     toolLineStyleChanged();
 }
 
-void Control::setStrokeRoughness(double roughness, double spacing) {
-    auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
-    style.setRoughness(roughness, spacing);
-    if (win) {
-        if (auto* selection = win->getXournal()->getSelection()) {
-            undoRedo->addUndoAction(selection->setLineStyle(style, LineStyleProperty::Texture));
-        } else if (toolHandler->getToolType() != TOOL_PEN) {
-            selectTool(TOOL_PEN);
-        }
-    }
-    toolHandler->setLineStyle(style);
-}
-
-void Control::customizeStrokeTexture() {
-    const auto& style = toolHandler->getTool(TOOL_PEN).getLineStyle();
-    auto* dialog = gtk_dialog_new_with_buttons(_("Stroke Texture"), getGtkWindow(), GTK_DIALOG_MODAL,
-                                               _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Apply"), GTK_RESPONSE_ACCEPT,
-                                               nullptr);
-    auto* grid = gtk_grid_new();
-    gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
-    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
-    gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
-    auto* amplitude = gtk_spin_button_new_with_range(0, 4, .1);
-    auto* spacing = gtk_spin_button_new_with_range(4, 50, 1);
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(amplitude), style.getRoughness());
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(spacing), style.getRoughnessSpacing());
-    gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Deviation (pt)")), 0, 0, 1, 1);
-    gtk_grid_attach(GTK_GRID(grid), amplitude, 1, 0, 1, 1);
-    gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Wave spacing (pt)")), 0, 1, 1, 1);
-    gtk_grid_attach(GTK_GRID(grid), spacing, 1, 1, 1, 1);
-    gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
-    gtk_widget_show_all(grid);
-    const int response = gtk_dialog_run(GTK_DIALOG(dialog));
-    const double value = gtk_spin_button_get_value(GTK_SPIN_BUTTON(amplitude));
-    const double wavelength = gtk_spin_button_get_value(GTK_SPIN_BUTTON(spacing));
-    gtk_widget_destroy(dialog);
-    if (response == GTK_RESPONSE_ACCEPT) {
-        setStrokeRoughness(value, wavelength);
-    }
-}
-
 void Control::chooseStrokeBackground() {
     auto style = toolHandler->getTool(TOOL_PEN).getLineStyle();
     auto* widget = gtk_color_chooser_dialog_new(_("Stroke Background"), getGtkWindow());

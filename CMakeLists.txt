@@ -387,7 +387,6 @@ add_subdirectory (man)
 ## Final targets and installing ##
 
 # Install resources
-install(FILES src/core/view/licenses/sloppy-MIT.txt DESTINATION "share/doc/xournalpp")
 
 install(DIRECTORY ui
         DESTINATION "share/xournalpp"

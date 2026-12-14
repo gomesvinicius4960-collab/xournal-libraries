@@ -492,9 +492,8 @@ TEST(UtilObjectIOStream, testReadLink) {
     }
 }
 
-TEST(UtilObjectIOStream, roughStrokeStyleRoundTrip) {
+TEST(UtilObjectIOStream, strokeAppearanceRoundTrip) {
     auto style = StrokeStyle::parseStyle("dot");
-    style.setRoughness(2.5, 13);
     style.setOpacity(.75);
     style.setBackground(Colors::red);
     style.setRoundedEdges(true);
@@ -511,6 +510,31 @@ TEST(UtilObjectIOStream, roughStrokeStyleRoundTrip) {
     LineStyle restored;
     restored.readSerialized(input);
     EXPECT_EQ(restored, style);
+}
+
+TEST(UtilObjectIOStream, legacyStrokeTextureRetainsClipboardAppearance) {
+    ObjectOutputStream output(new BinObjectEncoding);
+    output.writeObject("LineStyle");
+    output.writeData(std::vector<double>{6, 3});
+    output.writeDouble(2);
+    output.writeDouble(15);
+    output.writeDouble(.75);
+    output.writeInt(1 | 2 | 16);
+    output.writeUInt(static_cast<uint32_t>(Colors::red));
+    output.writeUInt(12345);
+    output.endObject();
+
+    auto* data = output.stealData();
+    ObjectInputStream input;
+    const bool read = input.read(data->str, data->len);
+    g_string_free(data, true);
+    ASSERT_TRUE(read);
+    LineStyle restored;
+    restored.readSerialized(input);
+    EXPECT_EQ(restored.getDashes(), (std::vector<double>{6, 3}));
+    EXPECT_EQ(restored.getOpacity(), .75);
+    EXPECT_EQ(restored.getBackground(), Colors::red);
+    EXPECT_TRUE(restored.hasRoundedEdges());
 }
 
 #ifdef ENABLE_EXCALIDRAW_IMPORT
@@ -534,7 +558,6 @@ TEST(ExcalidrawImport, clipboardObjectsStayEditable) {
     ASSERT_TRUE(outline && text);
     EXPECT_EQ(outline->getFill(), 255);
     EXPECT_EQ(outline->getLineStyle().getBackground(), std::optional<Color>(Colors::red));
-    EXPECT_EQ(outline->getLineStyle().getRoughness(), 2);
     EXPECT_TRUE(outline->getLineStyle().hasDashes());
     EXPECT_EQ(text->getText(), "Editable text");
     EXPECT_FALSE(xoj::excalidraw::parseDrawing(R"({"type":"note","elements":[]})"));

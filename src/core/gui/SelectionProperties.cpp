@@ -43,7 +43,6 @@ auto makeCombo(GtkBox* box, const char* name, std::initializer_list<const char*>
 }
 
 const char* const PATTERNS[] = {"plain", "dash", "dot", "dashdot"};
-constexpr double TEXTURES[] = {0, 1, 2};
 }  // namespace
 
 SelectionProperties::SelectionProperties(Control& control): control(control), panel(gtk_scrolled_window_new(nullptr, nullptr)) {
@@ -109,9 +108,6 @@ SelectionProperties::SelectionProperties(Control& control): control(control), pa
     pattern = makeCombo(box, _("Line pattern"),
                         {_("Solid line"), _("Dashed line"), _("Dotted line"), _("Dash-dot line"), _("Custom")});
     patterns = presets(GTK_WIDGET(pattern), _("Line pattern"), {"━━", "╍╍", "···", "━·━"}, selectPreset);
-    texture = makeCombo(box, _("Stroke roughness"),
-                        {_("Clean"), _("Hand-drawn"), _("Rough"), _("Custom")});
-    textures = presets(GTK_WIDGET(texture), _("Stroke roughness"), {"0", "1", "2"}, selectPreset);
     corners = GTK_TOGGLE_BUTTON(gtk_check_button_new());
     cornersRow = addControl(box, _("Rounded corners"), GTK_WIDGET(corners));
     opacity = GTK_RANGE(gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1));
@@ -149,7 +145,7 @@ SelectionProperties::SelectionProperties(Control& control): control(control), pa
     g_signal_connect(fill, "color-set", G_CALLBACK(changed), this);
     g_signal_connect(corners, "toggled", G_CALLBACK(changed), this);
     g_signal_connect(width, "value-changed", G_CALLBACK(changed), this);
-    for (auto* combo: {pattern, texture, route, startTip, endTip}) {
+    for (auto* combo: {pattern, route, startTip, endTip}) {
         g_signal_connect(combo, "changed", G_CALLBACK(changed), this);
     }
     g_signal_connect(opacity, "value-changed", G_CALLBACK(changed), this);
@@ -169,7 +165,7 @@ SelectionProperties::SelectionProperties(Control& control): control(control), pa
 }
 
 void SelectionProperties::setDiagramMode(bool enabled) {
-    for (auto* row: {quick, widths, patterns, textures}) {
+    for (auto* row: {quick, widths, patterns}) {
         gtk_widget_set_visible(row, enabled);
     }
 }
@@ -213,8 +209,6 @@ void SelectionProperties::update(const EditSelection* selection) {
         return std::ranges::equal(patternStyle.getDashes(), style.getDashes());
     });
     gtk_combo_box_set_active(pattern, static_cast<int>(matched - std::begin(PATTERNS)));
-    const auto matchedTexture = std::find(std::begin(TEXTURES), std::end(TEXTURES), style.getRoughness());
-    gtk_combo_box_set_active(texture, static_cast<int>(matchedTexture - std::begin(TEXTURES)));
     gtk_range_set_value(opacity, style.getOpacity() * 100);
     const auto& arrow = style.getArrowStyle();
     gtk_widget_set_visible(arrows, arrow.has_value());
@@ -238,7 +232,6 @@ void SelectionProperties::apply(GtkWidget* changed) {
     const auto color = Util::GdkRGBA_to_rgb(selected);
     const double thickness = gtk_spin_button_get_value(width);
     const int dash = gtk_combo_box_get_active(pattern);
-    const int rough = gtk_combo_box_get_active(texture);
     const double alpha = gtk_range_get_value(opacity) / 100;
     const auto kind = static_cast<ArrowStyle::Route>(gtk_combo_box_get_active(route));
     const auto start = static_cast<ArrowStyle::Tip>(gtk_combo_box_get_active(startTip));
@@ -265,9 +258,6 @@ void SelectionProperties::apply(GtkWidget* changed) {
         if (changed == GTK_WIDGET(pattern) && dash >= 0 && dash < static_cast<int>(std::size(PATTERNS))) {
             auto pattern = StrokeStyle::parseStyle(PATTERNS[dash]);
             properties.style.setDashes(std::vector<double>(pattern.getDashes()));
-        }
-        if (changed == GTK_WIDGET(texture) && rough >= 0 && rough < static_cast<int>(std::size(TEXTURES))) {
-            properties.style.setRoughness(TEXTURES[rough], properties.style.getRoughnessSpacing());
         }
         if (changed == GTK_WIDGET(opacity)) {
             properties.style.setOpacity(alpha);

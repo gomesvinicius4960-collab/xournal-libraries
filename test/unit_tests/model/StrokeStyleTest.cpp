@@ -13,8 +13,6 @@
 #include <gtest/gtest.h>
 
 #include "model/StrokeStyle.h"
-#include "util/raii/CairoWrappers.h"
-#include "view/SketchStroke.h"
 
 namespace {
 constexpr double dashLinePattern[] = {6, 3};
@@ -64,7 +62,6 @@ TEST(StrokeStyle, bucketSettingsRoundTripWithCustomDashes) {
 
 TEST(StrokeStyle, connectorAppearanceRoundTrips) {
     auto style = StrokeStyle::parseStyle("dash");
-    style.setRoughness(1.25);
     style.setOpacity(.7);
     style.setArrowStyle(ArrowStyle{ArrowStyle::Orthogonal, ArrowStyle::Circle, ArrowStyle::Triangle});
     EXPECT_EQ(StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true)), style);
@@ -91,30 +88,10 @@ TEST(StrokeStyle, orthogonalConnectorKeepsEndpointsAndStraightApproaches) {
     EXPECT_EQ(curve.back(), end);
 }
 
-TEST(StrokeStyle, sketchSeedSurvivesStylePersistence) {
-    LineStyle style;
-    style.setRoughness(2);
-    style.setSketchSeed(12345);
-    const auto restored = StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true));
-    EXPECT_EQ(restored, style);
-    style.setRoughness(0);
-    EXPECT_EQ(StrokeStyle::parseStyle(StrokeStyle::formatStyle(style, true)), style);
-}
-
-TEST(StrokeStyle, sameRoughnessVariesByObjectAndIsStableBySeed) {
-    const auto render = [](uint32_t seed) {
-        constexpr int width = 160, height = 100;
-        std::vector<unsigned char> bytes(width * height * 4);
-        xoj::util::CairoSurfaceSPtr surface(
-                cairo_image_surface_create_for_data(bytes.data(), CAIRO_FORMAT_ARGB32, width, height, width * 4),
-                xoj::util::adopt);
-        xoj::util::CairoSPtr cr(cairo_create(surface.get()), xoj::util::adopt);
-        cairo_set_source_rgb(cr.get(), 0, 0, 0);
-        xoj::view::strokeSketch(cr.get(), {{20, 20}, {120, 20}, {120, 75}, {20, 75}, {20, 20}}, 2, 2, seed, {},
-                                true, false);
-        cairo_surface_flush(surface.get());
-        return bytes;
-    };
-    EXPECT_EQ(render(38), render(38));
-    EXPECT_NE(render(38), render(39));
+TEST(StrokeStyle, legacyTextureRetainsLinePattern) {
+    const auto legacy = StrokeStyle::parseStyle("paint:0.6 -1 1 rough:2 15 seed=12345 cust: 6 3 1 3");
+    const auto expected = StrokeStyle::parseStyle("paint:0.6 -1 1 cust: 6 3 1 3");
+    EXPECT_EQ(legacy, expected);
+    EXPECT_EQ(StrokeStyle::formatStyle(legacy, true), StrokeStyle::formatStyle(expected, true));
+    EXPECT_EQ(StrokeStyle::parseStyle("rough:1 15 dash"), StrokeStyle::parseStyle("dash"));
 }

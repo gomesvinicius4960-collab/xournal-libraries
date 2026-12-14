@@ -9,7 +9,7 @@ O Xournal Libraries é um fork do Xournal++ para combinar anotações a caneta, 
 | Anotar e apagar por partes | Desenhe com a caneta. Na borracha, use o modo **Padrão** para apagar só a região atingida. |
 | Trazer um diagrama | Copie os objetos no Excalidraw e cole com **Ctrl+V**. Use as ferramentas nativas de seleção, alinhamento, distribuição e ordem das camadas. |
 | Inserir um item de biblioteca | Abra **Ferramentas → Bibliotecas do Excalidraw**, escolha um arquivo `.excalidrawlib` e insira um item. O seletor dá acesso aos itens mais usados e ao catálogo. |
-| Escolher a aparência do traço | Use **Ferramentas → Textura do traço** para escolher Limpo, À mão livre ou Tremido e ajustar desvio e espaçamento. Use **Personalizar padrão de linha** para informar segmentos, como `6 3 1 3`. |
+| Escolher a aparência do traço | Use **Personalizar padrão de linha** para informar segmentos, como `6 3 1 3`. |
 | Preencher uma região | Abra as configurações do balde e escolha sólido, hachuras paralelas, cruzadas ou pontos. Ajuste opacidade, espaçamento, ângulo e largura. Use borda de largura zero para exibir só o preenchimento. |
 | Sobrepor preenchimentos | Organize-os em camadas e ajuste a opacidade. A opção de limitar os contornos à camada ativa permite usar as bordas dessa camada como referência. |
 | Reutilizar cores | Abra **Ferramentas → Paleta de cores**. A grade oferece 32 cores básicas e entrada hexadecimal. O topo mostra até dez personalizadas por frequência de uso, com desempate pela aplicação mais recente. |

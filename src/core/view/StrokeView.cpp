@@ -15,7 +15,6 @@
 
 #include "ErasableStrokeView.h"  // for ErasableStrokeView
 #include "StrokeViewHelper.h"
-#include "SketchStroke.h"
 #include "filesystem.h"  // for path
 
 class ErasableStroke;
@@ -103,37 +102,6 @@ static std::vector<Point> roundedPolygon(const std::vector<Point>& points) {
     }
     path.push_back(path.front());
     return path;
-}
-
-// Derive the texture from the stroke geometry, leaving its editable points intact.
-static std::vector<Point> roughenedPath(const std::vector<Point>& points, double amplitude, double spacing) {
-    std::vector<Point> result;
-    result.reserve(points.size());
-    result.push_back(points.front());
-    double phase = 0;
-    constexpr size_t maximumGeneratedPoints = 200000;
-    size_t generatedPoints = 0;
-    for (size_t i = 1; i < points.size(); ++i) {
-        const auto& start = points[i - 1];
-        const auto& end = points[i];
-        const double dx = end.x - start.x;
-        const double dy = end.y - start.y;
-        const double length = std::hypot(dx, dy);
-        if (length > 2) {
-            const int steps = static_cast<int>(std::clamp(std::ceil(length / (spacing / 6)), 2.0, 256.0));
-            for (int j = 1; j < steps && generatedPoints < maximumGeneratedPoints; ++j, ++generatedPoints) {
-                const double t = static_cast<double>(j) / steps;
-                const double position = (phase + t * length) * 2 * std::numbers::pi / spacing;
-                const double wave = .65 * std::sin(position) + .35 * std::sin(position * 1.83);
-                const double shift = std::min(amplitude, length / 4) * wave * std::sin(t * std::numbers::pi);
-                result.emplace_back(start.x + dx * t - dy / length * shift,
-                                    start.y + dy * t + dx / length * shift, start.z);
-            }
-        }
-        phase += length;
-        result.push_back(end);
-    }
-    return result;
 }
 
 // Bucket contours are stored as a winding path with retraced connectors between rings.
@@ -238,10 +206,6 @@ void StrokeView::draw(const Context& ctx) const {
         return;
     }
     auto decorated = style.hasRoundedEdges() ? roundedPolygon(s->getPointVector()) : std::vector<Point>{};
-    if (style.getRoughness() > 0 && s->getWidth() > 0 && s->hasPressure()) {
-        const auto& original = decorated.empty() ? s->getPointVector() : decorated;
-        decorated = roughenedPath(original, style.getRoughness(), style.getRoughnessSpacing());
-    }
     const auto& points = decorated.empty() ? s->getPointVector() : decorated;
     const auto background = style.getBackground();
     const double opacity = style.getOpacity();
@@ -349,9 +313,6 @@ void StrokeView::draw(const Context& ctx) const {
         erasableStrokeView.draw(cr);
     } else if (s->hasPressure() && !highlighter) {
         StrokeViewHelper::drawWithPressure(cr, points, s->getLineStyle());
-    } else if (style.getRoughness() > 0 && s->getWidth() > 0 && points.size() >= 2 && !highlighter) {
-        strokeSketch(cr, s->getPointVector(), s->getWidth(), style.getRoughness(), std::max(1u, style.getSketchSeed()),
-                     style.getDashes(), style.hasRoundedEdges(), style.getArrowStyle().has_value() || points.size() == 2);
     } else {
         StrokeViewHelper::drawNoPressure(cr, points, s->getWidth(), s->getLineStyle());
     }

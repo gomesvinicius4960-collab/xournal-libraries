@@ -620,28 +620,6 @@
      <attribute name="accel">&lt;Ctrl&gt;&lt;Shift&gt;n</attribute>
     </item>
     <submenu>
-     <attribute name="label" translatable="yes">Stroke Texture</attribute>
-     <item>
-      <attribute name="label" translatable="yes">Clean</attribute>
-      <attribute name="action">win.stroke-roughness</attribute>
-      <attribute name="target" type="d">0.0</attribute>
-     </item>
-     <item>
-      <attribute name="label" translatable="yes">Hand Drawn</attribute>
-      <attribute name="action">win.stroke-roughness</attribute>
-      <attribute name="target" type="d">1.0</attribute>
-     </item>
-     <item>
-      <attribute name="label" translatable="yes">Rough</attribute>
-      <attribute name="action">win.stroke-roughness</attribute>
-      <attribute name="target" type="d">2</attribute>
-     </item>
-     <item>
-      <attribute name="label" translatable="yes">Customize Texture…</attribute>
-      <attribute name="action">win.customize-stroke-texture</attribute>
-     </item>
-    </submenu>
-    <submenu>
      <attribute name="label" translatable="yes">Interactive Page</attribute>
      <section>
       <item>

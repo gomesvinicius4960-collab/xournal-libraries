@@ -122,10 +122,7 @@ auto StrokeStyle::parseStyle(const std::string& style) -> LineStyle {
                 return {};
             }
         }
-        auto result = parseStyle(dashStyle);
-        result.setSketchSeed(seed);
-        result.setRoughness(amplitude, spacing);
-        return result;
+        return parseStyle(dashStyle);
     }
 
     auto it = predefinedPatterns.find(style);
@@ -185,15 +182,6 @@ auto StrokeStyle::formatStyle(const LineStyle& style, bool includeAppearance) ->
         const int64_t color = background ? static_cast<uint32_t>(*background) : int64_t{-1};
         stream << "paint:" << style.getOpacity() << ' ' << color << ' ' << style.hasRoundedEdges() << ' '
                << formatStyle(plain, true);
-        return stream.str();
-    }
-    if (includeAppearance && (style.getRoughness() > 0 || style.getSketchSeed())) {
-        auto stream = serdes_stream<std::ostringstream>();
-        stream << "rough:" << style.getRoughness() << ' ' << style.getRoughnessSpacing() << ' ';
-        if (style.getSketchSeed()) {
-            stream << "seed=" << style.getSketchSeed() << ' ';
-        }
-        stream << formatStyle(style);
         return stream.str();
     }
     const auto& dashes = style.getDashes();

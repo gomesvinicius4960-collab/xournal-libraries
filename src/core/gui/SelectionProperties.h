@@ -22,7 +22,6 @@ private:
     GtkColorChooser* ink;
     GtkSpinButton* width;
     GtkComboBox* pattern;
-    GtkComboBox* texture;
     GtkRange* opacity;
     GtkComboBox* route;
     GtkComboBox* startTip;
@@ -35,7 +34,6 @@ private:
     GtkWidget* quick;
     GtkWidget* widths;
     GtkWidget* patterns;
-    GtkWidget* textures;
     bool refreshing = false;
     bool applying = false;
     bool paletteReady = false;

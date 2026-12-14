@@ -365,8 +365,6 @@ public:
     void clipboardPasteObjects(std::vector<ElementPtr> objects);
     void openExcalidrawLibrary();
     GtkWidget* createExcalidrawLibraryPanel();
-    void setStrokeRoughness(double roughness, double spacing = 15);
-    void customizeStrokeTexture();
     void chooseStrokeBackground();
     void chooseStrokeOpacity();
     void configureBucketFill();

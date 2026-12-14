@@ -4954,26 +4954,8 @@ msgstr "Baixar bibliotecas"
 msgid "Open Library…"
 msgstr "Abrir biblioteca…"
 
-msgid "Stroke Texture"
-msgstr "Textura do traço"
-
 msgid "Clean"
 msgstr "Limpo"
-
-msgid "Hand Drawn"
-msgstr "À mão livre"
-
-msgid "Rough"
-msgstr "Tremido"
-
-msgid "Customize Texture…"
-msgstr "Personalizar textura…"
-
-msgid "Deviation (pt)"
-msgstr "Desvio (pt)"
-
-msgid "Wave spacing (pt)"
-msgstr "Espaçamento das ondas (pt)"
 
 msgid "Align and Distribute"
 msgstr "Alinhar e distribuir"
@@ -5263,12 +5245,6 @@ msgstr "Cor do traço"
 msgid "Width (pt)"
 msgstr "Espessura (pt)"
 
-msgid "Stroke roughness"
-msgstr "Textura do traço"
-
-msgid "Texture spacing (pt)"
-msgstr "Espaçamento da textura (pt)"
-
 msgid "Arrow geometry"
 msgstr "Geometria da seta"
 
@@ -5361,9 +5337,6 @@ msgstr "Selecionar desenho ao concluir"
 
 msgid "Advanced properties…"
 msgstr "Propriedades avançadas…"
-
-msgid "Hand-drawn"
-msgstr "À mão livre"
 
 msgid "Diagram mode"
 msgstr "Modo Diagrama"

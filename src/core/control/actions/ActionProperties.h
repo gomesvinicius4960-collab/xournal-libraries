@@ -188,19 +188,6 @@ struct ActionProperties<Action::EXCALIDRAW_LIBRARY> {
 };
 
 template <>
-struct ActionProperties<Action::STROKE_ROUGHNESS> {
-    using parameter_type = double;
-    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
-        ctrl->setStrokeRoughness(g_variant_get_double(p));
-    }
-};
-
-template <>
-struct ActionProperties<Action::CUSTOMIZE_STROKE_TEXTURE> {
-    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->customizeStrokeTexture(); }
-};
-
-template <>
 struct ActionProperties<Action::STROKE_BACKGROUND> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ctrl->chooseStrokeBackground(); }
 };

@@ -10,7 +10,6 @@ Fork do [Xournal++](https://github.com/xournalpp/xournalpp) que traz ferramentas
 | --- | --- |
 | Colagem editável | Copie os objetos no Excalidraw e pressione `Ctrl+V` no Xournal Libraries. Formas e linhas entram como traços nativos, textos continuam editáveis e imagens incorporadas em PNG, JPEG e WebP podem ser movidas e redimensionadas. |
 | Bibliotecas | Abra **Ferramentas → Bibliotecas do Excalidraw** (`Ctrl+Shift+J`) e escolha um arquivo `.excalidrawlib`. O botão **Baixar bibliotecas** abre o catálogo, e os itens mais usados aparecem como atalhos no seletor. |
-| Textura do traço | Em **Ferramentas → Textura do traço**, escolha **Limpo**, **À mão livre** ou **Tremido**. Em **Personalizar textura**, ajuste o desvio e o espaçamento das ondas. As propriedades podem ser alteradas em traços já desenhados. |
 | Aparência e organização | Ajuste o fundo, a opacidade e os cantos de polígonos simples. No menu **Editar**, alinhe, distribua, reordene ou duplique a seleção. |
 | Losango, nota adesiva e balde | Use `Ctrl+9`, `Ctrl+Shift+N` e `Ctrl+Shift+B`, respectivamente. O balde preenche regiões fechadas por traços visíveis e preserva vazios internos. |
 
@@ -42,13 +41,11 @@ Em **Ferramentas → Modo Diagrama**, a barra compacta reúne seleção, formas,
 
 Com uma seta selecionada no Modo Diagrama, arraste as extremidades e dobras diretamente na página. Uma extremidade reposicionada perde o vínculo anterior. O editor avançado continua acessível com **Ctrl+Enter**.
 
-Os níveis **Limpo**, **À mão livre** e **Tremido** usam os valores 0, 1 e 2 do Excalidraw. O Xournal adapta para Cairo a geração de segmentos e de cantos do [Sloppy](https://github.com/excalidraw/excalidraw/tree/3eeb602/packages/sloppy). A semente é salva no caderno e mantém a aparência de cada objeto estável.
-
 ### Setas e propriedades do traço
 
-Ao concluir um desenho, o objeto fica selecionado e o painel lateral de propriedades abre automaticamente. Ajuste a espessura, o padrão, a textura e a opacidade diretamente nessa seleção. Para setas, o painel também mostra o tipo de percurso e as duas pontas. Pressione **Esc** para encerrar a seleção. Para desenhar continuamente com a mesma ferramenta, desative **Ferramentas → Selecionar desenho ao concluir**.
+Ao concluir um desenho, o objeto fica selecionado e o painel lateral de propriedades abre automaticamente. Ajuste a espessura, o padrão e a opacidade diretamente nessa seleção. Para setas, o painel também mostra o tipo de percurso e as duas pontas. Pressione **Esc** para encerrar a seleção. Para desenhar continuamente com a mesma ferramenta, desative **Ferramentas → Selecionar desenho ao concluir**.
 
-Escolha **Desenhar seta** e abra **Ferramentas → Propriedades do traço e da seta**. O painel reúne cor, espessura, padrão de linha, textura e opacidade. Para setas, há rotas retas, curvas e em cotovelo, com pontas independentes. Durante o desenho, **Shift** usa a rota em cotovelo e **Ctrl** usa a curva. Comece ou termine perto da borda de uma forma na camada ativa para vinculá-la. Segure **Alt** para desenhar sem esse encaixe.
+Escolha **Desenhar seta** e abra **Ferramentas → Propriedades do traço e da seta**. O painel reúne cor, espessura, padrão de linha e opacidade. Para setas, há rotas retas, curvas e em cotovelo, com pontas independentes. Durante o desenho, **Shift** usa a rota em cotovelo e **Ctrl** usa a curva. Comece ou termine perto da borda de uma forma na camada ativa para vinculá-la. Segure **Alt** para desenhar sem esse encaixe.
 
 Selecione uma seta e pressione **Ctrl+Enter** para editar. Na prévia, arraste um ponto, clique duas vezes para adicionar uma dobra ou use o botão direito para removê-la. As coordenadas também podem ser digitadas em pares `x y`. Se você reposicionar uma extremidade pelo editor, o vínculo daquela ponta é desfeito. A espessura de novos traços continua na barra de ferramentas.
 

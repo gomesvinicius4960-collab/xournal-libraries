@@ -31,7 +31,6 @@ auto InputHandler::createStroke(Control* control) -> std::unique_ptr<Stroke> {
     s->setFill(h->getFill());
     auto style = h->getLineStyle();
     style.setArrowStyle(std::nullopt);
-    style.setSketchSeed(style.getRoughness() > 0 ? g_random_int_range(1, G_MAXINT) : 0);
     s->setLineStyle(style);
 
     if (h->getToolType() == TOOL_PEN) {
